@@ -18,6 +18,7 @@ find_package(std_srvs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 
+
 include_directories(include/)
 
 set(SOURCES
@@ -26,9 +27,16 @@ set(SOURCES
 
 add_library(${PROJECT_NAME} ${SOURCES})
 
+target_compile_features(${PROJECT_NAME} PUBLIC c_std_99 cxx_std_20)
+
+# -------------------------------------------------------------------
+# Install targets and headers
+# -------------------------------------------------------------------
 install(TARGETS ${PROJECT_NAME}
   DESTINATION lib/${PROJECT_NAME}
 )
+
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 # -------------------------------------------------------------------
 # Testing and Linting (if enabled)
