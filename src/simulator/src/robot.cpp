@@ -1,6 +1,6 @@
 #include <robot.hpp>
 
-namespace HBR::Simulator
+namespace HitchHike::Simulator
 {
 
 }

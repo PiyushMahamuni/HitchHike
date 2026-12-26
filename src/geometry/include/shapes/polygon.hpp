@@ -4,7 +4,7 @@
 #include <geometry.hpp>
 #include <vector>
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 class Polygon final : public Geometry
 {

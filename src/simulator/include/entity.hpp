@@ -4,7 +4,7 @@
 #include <vec2d.hpp>
 
 
-namespace HBR::Simulator
+namespace HitchHike::Simulator
 {
     /// @brief Will contain the unviersal properties
 class Entity
@@ -22,4 +22,4 @@ public:
 protected:
 
 };
-}// namespace HBR::Simulator
+}// namespace HitchHike::Simulator

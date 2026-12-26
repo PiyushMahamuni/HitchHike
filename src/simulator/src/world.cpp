@@ -1,6 +1,6 @@
 #include <world.hpp>
 #include <iostream>
-namespace HBR::Simulator
+namespace HitchHike::Simulator
 {
 void World::create_world(int ln, int wdt)
 {

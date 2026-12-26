@@ -7,8 +7,8 @@
 #include <iostream>
 #include <mutex>
 
-using namespace HBR::Communication;
-using namespace HBR::Diagnostics;
+using namespace HitchHike::Communication;
+using namespace HitchHike::Diagnostics;
 using CommunicationBackend = RosCommunicatorApp;
 
 static std::mutex gMtx;

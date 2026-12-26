@@ -10,7 +10,7 @@
 #include <std_srvs/srv/trigger.hpp>
 #include <diagnostics/Status.hpp>
 
-namespace HBR::Communication
+namespace HitchHike::Communication
 {
 
 using namespace Diagnostics;
@@ -218,4 +218,4 @@ static_assert(MessengerApp<ProxyFullCommunicatorApp>);
 static_assert(CommunicatorApp<ProxyFullCommunicatorApp>);
 static_assert(FullCommunicatorApp<ProxyFullCommunicatorApp>);
 
-} // namespace HBR::Communication
+} // namespace HitchHike::Communication

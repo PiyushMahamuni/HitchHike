@@ -1,7 +1,7 @@
 //=============================================================================
 /// \file		Status.h
 ///
-/// Defines status i.e. error codes to be used in the HBR stack.
+/// Defines status i.e. error codes to be used in the HitchHike stack.
 ///
 /// \date		16 Jun 2026
 /// \author		PiyushMahamuni
@@ -12,7 +12,7 @@
 #include <tl/expected.hpp>
 
 
-namespace HBR::Diagnostics
+namespace HitchHike::Diagnostics
 {
 enum STATUS : int32_t
 {

@@ -1,6 +1,6 @@
 #include <curves/line.hpp>
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 
 Line::Line(const Point & start, const Point & end)

@@ -1,6 +1,6 @@
 #include <vec2d.hpp>
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 Vec2d::Vec2d(double x, double y)
 : v(x, y)

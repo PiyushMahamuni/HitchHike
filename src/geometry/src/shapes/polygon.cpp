@@ -2,7 +2,7 @@
 #include <geometry.hpp>
 #include <cstddef>
 #include <shapes/polygon.hpp>
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 
 Polygon::Polygon(const std::vector<Point> & vertices)

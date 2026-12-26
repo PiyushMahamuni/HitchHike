@@ -6,8 +6,8 @@
 #include <csignal>
 #include <thread>
 
-using namespace HBR::Communication;
-using namespace HBR::Diagnostics;
+using namespace HitchHike::Communication;
+using namespace HitchHike::Diagnostics;
 using CommunicationBackend = RosCommunicatorApp;
 
 static std::atomic<bool> sRunning{true};
@@ -29,7 +29,7 @@ int main(int argc, char ** argv)
       RCLCPP_INFO(rclcpp::get_logger("sub_app"), "Received: '%s'", msg.data.c_str());
       return OK;
     };
-  app->CreateSubscriber<std_msgs::msg::String>("/hbr/test/chatter", cb);
+  app->CreateSubscriber<std_msgs::msg::String>("/HitchHike/test/chatter", cb);
 
   while (sRunning) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));

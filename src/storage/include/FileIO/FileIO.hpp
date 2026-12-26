@@ -2,7 +2,7 @@
 
 #include "StorageConcepts.hpp"
 
-namespace HBR::Storage
+namespace HitchHike::Storage
 {
 
 class FileIO
@@ -36,4 +36,4 @@ static_assert(Writer<FileIO>);
 static_assert(Copier<FileIO>);
 static_assert(FileStorageAdapter<FileIO>);
 
-} // namespace HBR::Storage
+} // namespace HitchHike::Storage

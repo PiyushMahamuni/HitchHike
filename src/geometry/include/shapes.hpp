@@ -2,7 +2,7 @@
 #include <geometry.hpp>
 
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 class Shapes : public Geometry
 {

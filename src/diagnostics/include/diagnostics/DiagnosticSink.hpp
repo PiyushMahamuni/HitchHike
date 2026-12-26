@@ -11,7 +11,7 @@
 #include <diagnostics/Status.hpp>
 #include <fstream>
 
-namespace HBR::Diagnostics
+namespace HitchHike::Diagnostics
 {
 class DiagnosticSink
 {

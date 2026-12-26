@@ -7,9 +7,9 @@
 #include <memory>
 #include <thread>
 
-using HBR::Communication::Communicator;
-using HBR::Communication::RosCommunicatorApp;
-using namespace HBR::Diagnostics;
+using HitchHike::Communication::Communicator;
+using HitchHike::Communication::RosCommunicatorApp;
+using namespace HitchHike::Diagnostics;
 using namespace std::chrono_literals;
 
 // Shared app for all tests. Login/Logout provide per-test node isolation.

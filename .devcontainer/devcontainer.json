@@ -1,5 +1,5 @@
 {
-  "name": "HBR",
+  "name": "HitchHike",
   "remoteUser": "rocket",
   "build": {
       "dockerfile": "../docker/Dockerfile.gazebo",
@@ -32,8 +32,8 @@
           }
       }
   },
-  "workspaceFolder": "/home/rocket/HereBeRobots/",
-  "workspaceMount": "source=${localWorkspaceFolder},target=/home/rocket/HereBeRobots,type=bind",
+  "workspaceFolder": "/home/rocket/HitchHike/",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/home/rocket/HitchHike,type=bind",
   "mounts": [],
   "runArgs": [
       "--net=host"

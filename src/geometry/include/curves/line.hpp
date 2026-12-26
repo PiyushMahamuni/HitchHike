@@ -2,7 +2,7 @@
 #include <point.hpp>
 #include <geometry.hpp>
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 class Line final : public Geometry
 {

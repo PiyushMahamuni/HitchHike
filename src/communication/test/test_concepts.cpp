@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 #include <communication/Concepts.hpp>
 
-using namespace HBR::Communication;
-using namespace HBR::Diagnostics;
+using namespace HitchHike::Communication;
+using namespace HitchHike::Diagnostics;
 
 // ─── Bad Publisher types ───────────────────────────────────────────────────────
 

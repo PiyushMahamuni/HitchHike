@@ -6,8 +6,8 @@
 #include <csignal>
 #include <thread>
 
-using namespace HBR::Communication;
-using namespace HBR::Diagnostics;
+using namespace HitchHike::Communication;
+using namespace HitchHike::Diagnostics;
 using CommunicationBackend = RosCommunicatorApp;
 
 static std::atomic<bool> sRunning{true};

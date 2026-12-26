@@ -3,7 +3,7 @@
 #include <entity.hpp>
 #include <vec2d.hpp>
 
-namespace HBR::Simulator
+namespace HitchHike::Simulator
 {
     /// @brief Structure of Robot
 class Robot : public Entity

@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
-#include "storage/StorageConcepts.hpp"
-#include "storage/FileIO.hpp"
+#include "FileIO/StorageConcepts.hpp"
+#include "FileIO/FileIO.hpp"
 
-using namespace HBR::Storage;
+using namespace HitchHike::Storage;
 
 // ─── Custom Mock Types for Testing Constraints ────────────────────────────────
 
@@ -30,7 +30,7 @@ struct WrongReturnTypeAdapter
     using PathType   = Path;
     using BufferType = Buffer;
 
-    // Returns int instead of HBR::Storage::STATUS
+    // Returns int instead of HitchHike::Storage::STATUS
     int Read(const PathType&, BufferType&) const { return 0; }
     int Write(const PathType&, const BufferType&) const { return 0; }
     int Copy(const PathType&, const PathType&) const { return 0; }

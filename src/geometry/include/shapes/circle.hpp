@@ -6,7 +6,7 @@
 #include <geometry.hpp>
 
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 class Circle final : public Shapes
 {

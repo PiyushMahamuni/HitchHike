@@ -4,7 +4,7 @@
 #include <diagnostics/Status.hpp>
 #include <communication/Communication.hpp>
 
-namespace HBR::Manager
+namespace HitchHike::Manager
 {
 
 template<typename T>
@@ -20,4 +20,4 @@ concept IsManager =
     std::remove_cvref_t<decltype(manager.Communicator)>>;
 };
 
-} // namespace HBR::Manager
+} // namespace HitchHike::Manager

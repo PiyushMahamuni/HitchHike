@@ -3,7 +3,7 @@
 #include <fstream>
 #include <system_error>
 
-namespace HBR::Storage
+namespace HitchHike::Storage
 {
 
 STATUS FileIO::Read(const PathType & path, BufferType & out_buffer) const
@@ -101,4 +101,4 @@ STATUS FileIO::Copy(const PathType & src, const PathType & dest) const
     return STATUS::OK;
 }
 
-} // namespace HBR::Storage
+} // namespace HitchHike::Storage

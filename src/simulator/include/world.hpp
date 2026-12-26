@@ -3,7 +3,7 @@
 #include <entity.hpp>
 #include <SDL2/SDL.h>
 
-namespace HBR::Simulator
+namespace HitchHike::Simulator
 {
     /// @brief Structure of world
 class World
