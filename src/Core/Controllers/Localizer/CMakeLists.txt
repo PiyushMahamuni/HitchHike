@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
-project(localizer)
+project(Localizer)
 
 # Enable additional compiler warnings for GCC/Clang
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -13,7 +13,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Find ament and other dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(diagnostics REQUIRED)
+find_package(Diagnostics REQUIRED)
 find_package(localizer_interfaces REQUIRED)
 
 include_directories(include/)
@@ -26,7 +26,7 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 ament_target_dependencies(${PROJECT_NAME}
   rclcpp
-  diagnostics
+  Diagnostics
   localizer_interfaces
 )
 

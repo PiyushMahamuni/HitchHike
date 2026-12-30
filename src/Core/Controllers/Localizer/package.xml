@@ -1,19 +1,19 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>diagnostics</name>
+  <name>Localizer</name>
   <version>0.0.0</version>
-  <description>Defines all diagnostics headers and utilities</description>
+  <description>Locates the AMR</description>
 
-  <maintainer email="piyushmahamuni@hotmail.com">user</maintainer>
+  <maintainer email="mahamunipiyush@outlook.com">user</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>ament_python</buildtool_depend>
 
-  <depend>std_srvs</depend>
-  <depend>std_msgs</depend>
-  <depend>geometry_msgs</depend>
+  <depend>Diagnostics</depend>
+  <depend>rclcpp</depend>
+  <depend>localizer_interfaces</depend>
 
   <build_depend>rosidl_default_generators</build_depend>
   <exec_depend>rosidl_default_runtime</exec_depend>

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-cd /home/rosdev/ros2_ws/src/geometry || exit
+cd  "$(dirname "$0")" || exit
 rm -rf build/ install/ log/
 mkdir build
 cd build || exit

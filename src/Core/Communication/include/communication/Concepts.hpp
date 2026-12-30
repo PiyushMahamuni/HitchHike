@@ -29,7 +29,7 @@ using ResponderCallback = std::function<ResponseT(const RequestT &)>;
 // in backend headers to verify concrete adapters satisfy the contract.
 
 // All communicatable data in this system is a ROS2 interface type.
-// Create interface types under src/interfaces/ and link against them.
+// Create interface types under src/Core/Interfaces/ and link against them.
 // No compile-time Communicatable concept — rclcpp enforces this at the call site.
 
 template<typename T>

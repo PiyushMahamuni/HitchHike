@@ -9,6 +9,7 @@ endif()
 
 # Separate ament projects generate their own package metadata and install hooks.
 set(stage "${CMAKE_BINARY_DIR}/install")
+file(WRITE "${CMAKE_BINARY_DIR}/packages.tsv" "")
 function(hitchhike_package name source)
   cmake_parse_arguments(PKG "TESTS" "" "DEPENDS" ${ARGN})
   set(binary "${CMAKE_BINARY_DIR}/packages/${name}")
@@ -23,21 +24,28 @@ function(hitchhike_package name source)
     DEPENDS ${PKG_DEPENDS}
     BUILD_ALWAYS TRUE
   )
+  string(JOIN " " dependencies ${PKG_DEPENDS})
+  file(APPEND "${CMAKE_BINARY_DIR}/packages.tsv" "${name} ${dependencies}\n")
+  add_custom_command(TARGET ${name} POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_BINARY_DIR}/report-${name}.built"
+    VERBATIM)
+
   if(BUILD_TESTING AND PKG_TESTS)
     add_test(NAME ${name} COMMAND "${CMAKE_CTEST_COMMAND}"
       --test-dir "${binary}" --output-on-failure --no-tests=error -C "$<CONFIG>")
   endif()
 endfunction()
 
-hitchhike_package(Geometry geometry)
-hitchhike_package(Simulator simulator DEPENDS Geometry)
-hitchhike_package(diagnostics diagnostics)
-hitchhike_package(storage storage TESTS)
-hitchhike_package(communication communication TESTS DEPENDS diagnostics)
-hitchhike_package(motor_interfaces interfaces/HAL/motor_interfaces)
-hitchhike_package(navigator_interfaces interfaces/Controllers/navigator_interfaces)
-hitchhike_package(localizer_interfaces interfaces/Controllers/localizer_interfaces)
-hitchhike_package(localizer localizer DEPENDS diagnostics localizer_interfaces)
+hitchhike_package(Zlac8015d Simulation/HAL/Zlac8015d TESTS)
+hitchhike_package(Geometry Core/Geometry)
+hitchhike_package(Simulator Simulation/Simulator DEPENDS Geometry)
+hitchhike_package(Diagnostics Core/Diagnostics)
+hitchhike_package(Storage Core/Storage TESTS)
+hitchhike_package(Communication Core/Communication TESTS DEPENDS Diagnostics)
+hitchhike_package(MotorInterfaces Core/Interfaces/HAL/MotorInterfaces)
+hitchhike_package(NavigatorInterfaces Core/Interfaces/Controllers/NavigatorInterfaces)
+hitchhike_package(LocalizerInterfaces Core/Interfaces/Controllers/LocalizerInterfaces)
+hitchhike_package(Localizer Core/Controllers/Localizer DEPENDS Diagnostics LocalizerInterfaces)
 
 # Load each installed ROS package's environment hooks after sourcing ROS.
 file(WRITE "${stage}/setup.bash" [=[

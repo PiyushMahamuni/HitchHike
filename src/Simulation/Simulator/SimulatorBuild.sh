@@ -5,7 +5,7 @@ set -e
 # sudo apt install raylib-dev
 
 
-cd /home/rosdev/ros2_ws/src/simulator || exit
+cd "$(dirname "$0")" || exit
 rm -rf build/ install/ log/
 mkdir build
 cd build || exit

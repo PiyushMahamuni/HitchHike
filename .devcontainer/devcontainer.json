@@ -36,6 +36,7 @@
   "workspaceMount": "source=${localWorkspaceFolder},target=/home/rocket/HitchHike,type=bind",
   "mounts": [],
   "runArgs": [
+      "--privileged",
       "--net=host"
   ]
 }

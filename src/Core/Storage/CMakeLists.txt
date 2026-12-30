@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
-project(storage)
+project(Storage)
 
 # Enable additional compiler warnings for GCC/Clang
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")

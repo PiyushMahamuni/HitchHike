@@ -19,7 +19,7 @@ architectural constraint, not an accident of the ROS backend.
 
 - Future backends (MQTT, shared memory, serial …) will receive ROS2-shaped data
   and handle serialization/deserialization internally.
-- New message/service types belong in packages under `src/interfaces/`.
+- New message/service types belong in packages under `src/Core/Interfaces/`.
 - This constraint is **not enforced by a C++ concept** — rclcpp will produce a
   clear compiler error if a non-ROS2 type is used. It is enforced by convention
   and documented here.

@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>communication</name>
+  <name>Communication</name>
   <version>0.0.0</version>
   <description>Handles communication between different nodes</description>
 
@@ -11,7 +11,7 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>ament_python</buildtool_depend>
 
-  <depend>diagnostics</depend>
+  <depend>Diagnostics</depend>
   <depend>rclcpp</depend>
   <depend>localizer_interfaces</depend>
 
