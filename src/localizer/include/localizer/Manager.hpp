@@ -10,7 +10,7 @@
 #pragma once
 #include <diagnostics/Status.hpp>
 
-namespace HBR::Localizer
+namespace HitchHike::Localizer
 {
 using namespace Diagnostics;
 

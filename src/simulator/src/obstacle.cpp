@@ -1,6 +1,6 @@
 #include <obstacle.hpp>
 
-namespace HBR::Simulator
+namespace HitchHike::Simulator
 {
 
 }

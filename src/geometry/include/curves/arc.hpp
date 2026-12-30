@@ -6,7 +6,7 @@
 #include <math.h>
 
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 class Arc final : public Geometry
 {

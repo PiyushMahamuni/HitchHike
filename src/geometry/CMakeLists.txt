@@ -10,9 +10,9 @@ set(SOURCES
 )
 
 # Interface library for compile flags
-add_library(HBR_INTERFACE INTERFACE)
+add_library(HitchHike_INTERFACE INTERFACE)
 
-target_compile_options(HBR_INTERFACE 
+target_compile_options(HitchHike_INTERFACE 
     INTERFACE
         -Wall
         -Wextra
@@ -31,13 +31,13 @@ target_include_directories(${PROJECT_NAME}
 
 target_link_libraries(${PROJECT_NAME}
     PUBLIC
-        HBR_INTERFACE
+        HitchHike_INTERFACE
 )
 
 # Install targets
 install(TARGETS
         ${PROJECT_NAME}
-        HBR_INTERFACE
+        HitchHike_INTERFACE
         EXPORT ${PROJECT_NAME}Targets
         ARCHIVE DESTINATION lib
         LIBRARY DESTINATION lib

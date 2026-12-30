@@ -1,2 +1,5 @@
-# HereBeRobots
-Lightweight 2D SLAM and navigation stack for mobile robots using lidar, occupancy grids, and probabilistic state estimation.
+# HitchHike
+Standardizing AMR development.
+Formalizing repeatedly used concepts in AMR development.
+Building Utilities and pipelines used frequently in AMR development.
+Using closed set polymorphism and concept contracts to establish design patterns for different classes / subsystesms and pipelines.

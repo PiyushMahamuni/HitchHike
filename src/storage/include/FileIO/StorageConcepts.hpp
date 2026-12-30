@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace HBR::Storage
+namespace HitchHike::Storage
 {
 
 // Standardized return statuses for storage operations
@@ -87,4 +87,4 @@ static_assert(Writer<ProxyFileAdapter>);
 static_assert(Copier<ProxyFileAdapter>);
 static_assert(FileStorageAdapter<ProxyFileAdapter>);
 
-} // namespace HBR::Storage
+} // namespace HitchHike::Storage

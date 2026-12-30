@@ -10,7 +10,7 @@
 #include <std_msgs/msg/empty.hpp>
 #include <std_srvs/srv/trigger.hpp>
 
-namespace HBR::Communication
+namespace HitchHike::Communication
 {
 
 // ---------------------------------------------------------------------------
@@ -204,4 +204,4 @@ public:
 // Verify RosCommunicatorApp satisfies the app concepts.
 static_assert(MessengerApp<RosCommunicatorApp>);
 static_assert(CommunicatorApp<RosCommunicatorApp>);
-} // namespace HBR::Communication
+} // namespace HitchHike::Communication

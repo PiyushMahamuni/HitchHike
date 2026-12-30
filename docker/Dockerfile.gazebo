@@ -116,12 +116,12 @@ RUN if ! getent group $GID >/dev/null 2>&1; then \
     fi && \
     echo "$USERNAME ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 
-RUN mkdir -p /home/$USERNAME/HereBeRobots/src
-WORKDIR /home/$USERNAME/HereBeRobots/
+RUN mkdir -p /home/$USERNAME/HitchHike/src
+WORKDIR /home/$USERNAME/HitchHike/
 
 #Setup environment
 RUN echo 'source /opt/ros/jazzy/setup.bash' >> /home/$USERNAME/.bashrc && \
-    echo 'source /home/'$USERNAME'/HereBeRobots/install/setup.bash' >> /home/$USERNAME/.bashrc
+    echo 'source /home/'$USERNAME'/HitchHike/install/setup.bash' >> /home/$USERNAME/.bashrc
 
 ENV LIBGL_ALWAYS_SOFTWARE=1
 

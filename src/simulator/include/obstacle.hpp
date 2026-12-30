@@ -3,7 +3,7 @@
 #include <entity.hpp>
 
 
-namespace HBR::Simulator
+namespace HitchHike::Simulator
 {
     /// @brief Structure of Obstacle
 class Obstacle : public Entity

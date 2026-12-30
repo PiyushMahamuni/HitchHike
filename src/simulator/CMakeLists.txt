@@ -15,9 +15,9 @@ set(SOURCES
 )
 
 # Interface library for compile flags
-add_library(HBR_INTERFACE_SIM INTERFACE)
+add_library(HitchHike_INTERFACE_SIM INTERFACE)
 
-target_compile_options(HBR_INTERFACE_SIM 
+target_compile_options(HitchHike_INTERFACE_SIM 
     INTERFACE
         -Wall
         -Wextra
@@ -36,7 +36,7 @@ target_include_directories(${PROJECT_NAME}
 
 target_link_libraries(${PROJECT_NAME}
     PUBLIC
-        HBR_INTERFACE_SIM
+        HitchHike_INTERFACE_SIM
         raylib
         Geometry::Geometry
 )

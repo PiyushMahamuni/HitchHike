@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <variant>
 
-namespace HBR::Communication
+namespace HitchHike::Communication
 {
 
 // ---------------------------------------------------------------------------
@@ -103,4 +103,4 @@ private:
   std::unordered_map<std::string, FullCommunicatorApp_VT> fullCommunicators;
   std::unordered_map<std::string, StreamerApp_VT> streamers;
 };
-} // namespace HBR::Communication
+} // namespace HitchHike::Communication

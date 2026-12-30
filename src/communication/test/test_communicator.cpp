@@ -4,9 +4,9 @@
 #include <chrono>
 #include <memory>
 
-using HBR::Communication::Communicator;
-using HBR::Communication::RosCommunicatorApp;
-using namespace HBR::Diagnostics;
+using HitchHike::Communication::Communicator;
+using HitchHike::Communication::RosCommunicatorApp;
+using namespace HitchHike::Diagnostics;
 using namespace std::chrono_literals;
 
 // Two apps pre-installed in main():

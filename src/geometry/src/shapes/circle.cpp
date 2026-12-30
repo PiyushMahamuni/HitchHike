@@ -1,7 +1,7 @@
 #include <shapes/circle.hpp>
 #include <cmath>
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 Circle::Circle(double x, double y, double radius)
 {

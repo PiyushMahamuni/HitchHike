@@ -1,6 +1,6 @@
 #pragma once
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 class Point
 {

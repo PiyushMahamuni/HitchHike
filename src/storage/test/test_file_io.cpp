@@ -1,9 +1,9 @@
 #include <gtest/gtest.h>
-#include "storage/FileIO.hpp"
+#include "FileIO/FileIO.hpp"
 #include <filesystem>
 #include <fstream>
 
-using namespace HBR::Storage;
+using namespace HitchHike::Storage;
 
 class FileIOTest : public ::testing::Test
 {
@@ -14,7 +14,7 @@ protected:
     void SetUp() override
     {
         // Setup isolated temporary directory for test runs
-        testDir = std::filesystem::temp_directory_path() / "hbr_storage_gtest";
+        testDir = std::filesystem::temp_directory_path() / "HitchHike_storage_gtest";
         std::filesystem::remove_all(testDir);
         std::filesystem::create_directories(testDir);
     }

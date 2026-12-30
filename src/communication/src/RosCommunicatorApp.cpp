@@ -8,7 +8,7 @@ std::mutex gRclcppMtx;
 int gRclcppRefCount = 0;
 }
 
-namespace HBR::Communication
+namespace HitchHike::Communication
 {
 using namespace Diagnostics;
 

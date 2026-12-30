@@ -3,7 +3,7 @@
 #include <vec2d.hpp>
 #include <vector>
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 using SampledGeometry = std::vector<Point>;
 class Geometry
@@ -17,4 +17,4 @@ public:
 
   virtual ~Geometry() = default;
 };
-}// namespace HBR::Geometry
+}// namespace HitchHike::Geometry

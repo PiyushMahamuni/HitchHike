@@ -4,7 +4,7 @@
 #include <cmath>
 
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 class Vec2d
 {

@@ -1,6 +1,6 @@
 #include <localizer/Manager.hpp>
 
-namespace HBR::Localizer
+namespace HitchHike::Localizer
 {
 
 }

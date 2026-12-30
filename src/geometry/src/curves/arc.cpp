@@ -1,6 +1,6 @@
 #include <curves/arc.hpp>
 
-namespace HBR::Geometry
+namespace HitchHike::Geometry
 {
 Arc::Arc(double x, double y, double radius, double start_angle, double end_angle)
 {

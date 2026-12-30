@@ -7,7 +7,7 @@
 #include <string>
 #include <thread>
 
-using namespace HBR::Communication;
+using namespace HitchHike::Communication;
 using CommunicationBackend = RosCommunicatorApp;
 
 static std::atomic<bool> sRunning{true};
@@ -24,9 +24,9 @@ int main(int argc, char ** argv)
   auto * app = comm.GetCommunicatorApp<CommunicationBackend>("ros");
   app->Setup(argc, argv);
   app->Login("pub_node");
-  app->CreatePublisher<std_msgs::msg::String>("/hbr/test/chatter");
+  app->CreatePublisher<std_msgs::msg::String>("/HitchHike/test/chatter");
 
-  auto pub = app->GetPublisher<std_msgs::msg::String>("/hbr/test/chatter");
+  auto pub = app->GetPublisher<std_msgs::msg::String>("/HitchHike/test/chatter");
 
   int count = 0;
   while (sRunning) {
