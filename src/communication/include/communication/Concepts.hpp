@@ -1,5 +1,6 @@
 #pragma once
 
+#include <communication/RequestHandle.hpp>
 #include <chrono>
 #include <concepts>
 #include <functional>
@@ -69,15 +70,13 @@ template<typename T>
 concept Client =
   requires(T client,
     const typename T::ServiceType::Request & req,
-    std::chrono::nanoseconds timeout,
-    std::function<STATUS(const typename T::ServiceType::Response &)> rcb,
-    std::function<STATUS()> tfn)
+    std::chrono::nanoseconds timeout)
     {
     typename T::ServiceType;
     requires ServiceInterface<typename T::ServiceType>;
   {client.WaitForService(timeout)}->std::same_as<bool>;
   {client.Request(req, timeout)}->std::same_as<std::optional<typename T::ServiceType::Response>>;
-  {client.AsyncRequest(req, timeout, rcb, tfn)}->std::same_as<STATUS>;
+  {client.AsyncRequest(req, timeout)}->std::same_as<RequestHandle<typename T::ServiceType::Response>>;
 };
 
 template<typename T, typename StreamT>
@@ -167,12 +166,8 @@ struct ProxyClient
   std::optional<ServiceType::Response> Request(
     const ServiceType::Request &, std::chrono::nanoseconds)
   {return std::nullopt;}
-  STATUS AsyncRequest(
-    const ServiceType::Request &,
-    std::chrono::nanoseconds,
-    std::function<STATUS(const ServiceType::Response &)>,
-    std::function<STATUS()> = [] {return OK;})
-  {return OK;}
+  RequestHandle<ServiceType::Response> AsyncRequest(
+    const ServiceType::Request &, std::chrono::nanoseconds);
 };
 
 static_assert(Client<ProxyClient>);

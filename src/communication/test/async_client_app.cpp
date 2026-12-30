@@ -1,47 +1,15 @@
 #include <communication/Communicator.hpp>
 #include <std_srvs/srv/trigger.hpp>
-#include <atomic>
 #include <chrono>
-#include <condition_variable>
-#include <csignal>
 #include <iostream>
-#include <mutex>
+#include <thread>
 
 using namespace HitchHike::Communication;
 using namespace HitchHike::Diagnostics;
 using CommunicationBackend = RosCommunicatorApp;
 
-static std::mutex gMtx;
-static std::condition_variable gCv;
-static std::atomic<bool> gDone{false};
-
-static void notifyDone()
-{
-  gDone.store(true, std::memory_order_relaxed);
-  gCv.notify_one();
-}
-
-static void onSignal(int) {notifyDone();}
-
-STATUS ResponseHandler(const std_srvs::srv::Trigger::Response & res)
-{
-  std::cout << "success: " << res.success << ", message: " << res.message << '\n';
-  notifyDone();
-  return OK;
-}
-
-STATUS TimeoutHandler()
-{
-  std::cout << "Timeout!\n";
-  notifyDone();
-  return OK;
-}
-
 int main(int argc, char ** argv)
 {
-  std::signal(SIGINT, onSignal);
-  std::signal(SIGTERM, onSignal);
-
   Communicator comm;
 
   if (comm.InstallCommunicatorApp<CommunicationBackend>("ros") != OK) {return -1;}
@@ -62,15 +30,23 @@ int main(int argc, char ** argv)
   }
 
   std_srvs::srv::Trigger::Request req;
-  if (client->AsyncRequest(req, std::chrono::seconds(15), ResponseHandler, TimeoutHandler) != OK) {
-    return -1;
+  auto handle = client->AsyncRequest(req, std::chrono::seconds(15));
+  while (rclcpp::ok())
+  {
+    auto result = handle.Poll();
+    if (auto * done = std::get_if<Request::Completed<std_srvs::srv::Trigger::Response>>(&result))
+    {
+      std::cout << "success: " << done->response.success
+                << ", message: " << done->response.message << '\n';
+      return 0;
+    }
+    if (!std::holds_alternative<Request::Pending>(result))
+    {
+      std::cerr << (std::holds_alternative<Request::TimedOut>(result) ?
+        "Request timed out\n" : "Request failed or cancelled\n");
+      return -1;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
   }
-
-  while (!gDone.load()) {
-    std::cout << "waiting.....\n";
-    std::unique_lock<std::mutex> lock(gMtx);
-    gCv.wait_for(lock, std::chrono::milliseconds(500), [] {return gDone.load();});
-  }
-
-  return 0;
+  return -1;
 }

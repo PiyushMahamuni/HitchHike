@@ -48,8 +48,7 @@ Client<T>        T::ServiceType — the service type this client handles
                  T::WaitForService(nanoseconds) -> bool
                  T::Request(const ServiceType::Request&, nanoseconds)
                      -> optional<ServiceType::Response>
-                 T::AsyncRequest(req, timeout, responseCallback, timeoutCallback)
-                     -> STATUS
+                 T::AsyncRequest(req, timeout) -> RequestHandle<ServiceType::Response>
 
 Service<T>       T::ServiceType
                  T::Respond(const ServiceType::Request&) -> ServiceType::Response
@@ -241,7 +240,7 @@ public:
   using ServiceType = SRV;            // makes Client<RosClient<SRV>> hold
   bool WaitForService(nanoseconds);
   optional<SRV::Response> Request(const SRV::Request &, nanoseconds);
-  STATUS AsyncRequest(req, timeout, responseCallback, timeoutCallback);
+  RequestHandle<SRV::Response> AsyncRequest(req, timeout);
 };
 ```
 
@@ -255,26 +254,32 @@ Logout()            → cancel executor, join thread, teardown node
 ~RosCommunicatorApp → Logout() + rclcpp::shutdown()
 ```
 
-### Spin readiness
+Each app starts uninitialized. Successful Setup makes it ready and repeated
+Setup is a no-op. Login before Setup returns UNINITIALIZED, even if another
+app initialized ROS. Login while running returns ERROR and preserves the
+session; Logout before logging in again. Logout with no session is a no-op.
 
-`Login()` uses a `std::promise<void> spinStarted` to guarantee the spin thread
-is inside `spin()` before returning. `Logout()` calls `cancel()` only after
-`Login()` has returned — no race between start and cancel.
+Setup and Login report initialization or startup exceptions as ERROR. Failed
+first-time Setup leaves the app uninitialized; failed Login leaves it ready
+to retry. Login publishes the new session only after the executor is spinning,
+so an immediate Logout cannot cancel it too early.
 
 ### Channel storage
 
 All channels are stored type-erased by name:
 
 ```
-publishers  : unordered_map<string, shared_ptr<void>>   ← RosPublisher<MSG>
+publishers  : unordered_map<string, std::any>   ← shared_ptr<RosPublisher<MSG>>
 subscribers : unordered_map<string, SubscriptionBase::SharedPtr>
-clients     : unordered_map<string, shared_ptr<void>>   ← RosClient<SRV>
+clients     : unordered_map<string, ClientEntry> ← any typed handle + stop_source
 services    : unordered_map<string, ServiceBase::SharedPtr>
 ```
 
-`GetPublisher<MSG>` / `GetClient<SRV>` recover the typed pointer via
-`static_pointer_cast`. Type safety is the caller's responsibility (same name,
-same type at creation and retrieval).
+`GetPublisher<MSG>` and `GetClient<SRV>` use the pointer overload of
+`std::any_cast` to check the stored adapter pointer. Missing names and type
+mismatches return `nullptr`. Creating a duplicate name within the same map
+returns `ERROR` and preserves the original handle. Delete the entry before
+reusing its name.
 
 ### RclcppHandle — rclcpp context lifecycle
 
@@ -299,10 +304,22 @@ The shared state (mutex + refcount) lives in an anonymous namespace in
 
 ### AsyncRequest
 
-`RosClient::AsyncRequest` fires a detached thread that waits on the future and
-invokes the response or timeout callback. The future (`FutureAndRequestId`) is
-move-only — it is moved into the lambda capture and the lambda is `mutable` to
-allow calling non-const future methods.
+`AsyncRequest(req, timeout)` returns a move-only `RequestHandle<Response>`.
+`Poll()` returns a non-consuming snapshot of `Request::Result<Response>`.
+The initial state is `Pending`. Exactly one terminal state wins.
+
+- `Completed<Response>` carries the service response, including application errors.
+- `Failed` carries a communication status when submission or response handling fails.
+- `TimedOut` means the steady-clock deadline passed before response processing.
+  A nonpositive timeout expires immediately without sending.
+- `Cancelled` means the caller cancelled, the client was deleted or the app logged out.
+
+Each operation tracks its ROS request ID. The executor runs the response
+callback and wall timer. Polling also checks the deadline if the executor is
+busy. Terminal transitions release the timer and pending ROS registration.
+`Cancel()` returns `OK` only when it transitions a pending request. Dropping
+a handle cancels pending work locally. The server may still process the request.
+Keep the handle to read the result after client deletion or logout.
 
 ---
 
@@ -323,3 +340,18 @@ allow calling non-const future methods.
    any type already in the variant.
 4. The new backend must accept ROS2 interface types as communicatable data and
    handle serialization internally. Node code does not change.
+
+### ROS app thread ownership
+
+The thread that constructs a RosCommunicatorApp (normally the manager installing
+it) owns its lifecycle and channel registry. Setup, Login, Logout, and all
+channel create/get/delete operations must run there. Calls on another thread
+return ERROR, or nullptr for lookups, without changing the session. Obtain
+publisher/client handles on the owner thread before handing them to workers.
+Confine switchboard installation, lookup, and removal to the manager thread too.
+
+Callbacks run without a registry lock. Schedule management work on the owner
+thread rather than performing it in a callback. Logout cancels the executor
+and joins it before clearing channels, so an in-progress callback must be able
+to finish without waiting for the owner. Destroy the app on its owner thread,
+not inside a callback; stop external users before destroying their app.

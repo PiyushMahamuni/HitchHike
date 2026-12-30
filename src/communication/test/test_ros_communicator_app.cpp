@@ -35,6 +35,51 @@ TEST(Lifecycle, LoginLogout)
   EXPECT_EQ(gApp->Logout(), OK);   // idempotent
 }
 
+TEST_F(RosCommunicatorAppTest, ManagementFromAnotherThreadLeavesSessionIntact)
+{
+  using Msg = std_msgs::msg::Int32;
+  using Srv = std_srvs::srv::Trigger;
+  ASSERT_EQ(gApp->CreatePublisher<Msg>("owned"), OK);
+  ASSERT_EQ(gApp->CreateClient<Srv>("owned_client"), OK);
+  std::thread worker([]
+  {
+    EXPECT_EQ(gApp->Setup(0, nullptr), ERROR);
+    EXPECT_EQ(gApp->Login("other"), ERROR);
+    EXPECT_EQ(gApp->Logout(), ERROR);
+    EXPECT_EQ(gApp->GetPublisher<Msg>("owned"), nullptr);
+    EXPECT_EQ(gApp->GetClient<Srv>("owned_client"), nullptr);
+    EXPECT_EQ(gApp->DeletePublisher("owned"), ERROR);
+    EXPECT_EQ(gApp->DeleteClient("owned_client"), ERROR);
+    EXPECT_EQ(gApp->CreatePublisher<Msg>("other"), ERROR);
+  });
+  worker.join();
+  EXPECT_NE(gApp->GetPublisher<Msg>("owned"), nullptr);
+  EXPECT_NE(gApp->GetClient<Srv>("owned_client"), nullptr);
+  EXPECT_EQ(gApp->GetPublisher<Msg>("other"), nullptr);
+}
+
+TEST(Lifecycle, LoginRequiresSetupOnThisApp)
+{
+  RosCommunicatorApp app;
+  EXPECT_EQ(app.Login("before_setup"), UNINITIALIZED);
+  ASSERT_EQ(app.Setup(0, nullptr), OK);
+  EXPECT_EQ(app.Login("after_setup"), OK);
+}
+
+TEST(Lifecycle, FailedLoginCanBeRetriedAndRunningLoginPreservesSession)
+{
+  RosCommunicatorApp app;
+  ASSERT_EQ(app.Setup(0, nullptr), OK);
+  EXPECT_EQ(app.Login("invalid node name"), ERROR);
+  using Msg = std_msgs::msg::Int32;
+  EXPECT_EQ(app.CreatePublisher<Msg>("topic"), UNINITIALIZED);
+  ASSERT_EQ(app.Login("valid_node"), OK);
+  ASSERT_EQ(app.CreatePublisher<Msg>("topic"), OK);
+  auto publisher = app.GetPublisher<Msg>("topic");
+  EXPECT_EQ(app.Login("replacement"), ERROR);
+  EXPECT_EQ(app.GetPublisher<Msg>("topic"), publisher);
+}
+
 TEST(Lifecycle, ReLogin)
 {
   EXPECT_EQ(gApp->Login("relogin_node"), OK);
@@ -63,6 +108,20 @@ TEST_F(RosCommunicatorAppTest, CreateDeletePublisher)
   EXPECT_EQ(gApp->CreatePublisher<std_msgs::msg::Int32>("/pub_test/topic"), OK);
   EXPECT_EQ(gApp->DeletePublisher("/pub_test/topic"), OK);
   EXPECT_EQ(gApp->DeletePublisher("/pub_test/topic"), ERROR);
+}
+
+TEST_F(RosCommunicatorAppTest, PublisherRejectsWrongTypeAndDuplicateName)
+{
+  const std::string name = "/typed_publisher";
+  ASSERT_EQ(gApp->CreatePublisher<std_msgs::msg::Int32>(name), OK);
+  auto original = gApp->GetPublisher<std_msgs::msg::Int32>(name);
+  ASSERT_NE(original, nullptr);
+  EXPECT_EQ(gApp->GetPublisher<std_msgs::msg::Empty>(name), nullptr);
+  EXPECT_EQ(gApp->CreatePublisher<std_msgs::msg::Int32>(name), ERROR);
+  EXPECT_EQ(gApp->CreatePublisher<std_msgs::msg::Empty>(name), ERROR);
+  EXPECT_EQ(gApp->GetPublisher<std_msgs::msg::Int32>(name), original);
+  EXPECT_EQ(gApp->DeletePublisher(name), OK);
+  EXPECT_EQ(gApp->GetPublisher<std_msgs::msg::Int32>(name), nullptr);
 }
 
 TEST_F(RosCommunicatorAppTest, DeleteMissingPublisherReturnsError)
@@ -180,9 +239,96 @@ TEST_F(RosCommunicatorAppTest, CreateDeleteClient)
   EXPECT_EQ(gApp->DeleteClient("/client_test/svc"), ERROR);
 }
 
+TEST_F(RosCommunicatorAppTest, ClientRejectsWrongTypeAndDuplicateName)
+{
+  const std::string name = "/typed_client";
+  ASSERT_EQ(gApp->CreateClient<std_srvs::srv::SetBool>(name), OK);
+  auto original = gApp->GetClient<std_srvs::srv::SetBool>(name);
+  ASSERT_NE(original, nullptr);
+  EXPECT_EQ(gApp->GetClient<std_srvs::srv::Trigger>(name), nullptr);
+  EXPECT_EQ(gApp->CreateClient<std_srvs::srv::SetBool>(name), ERROR);
+  EXPECT_EQ(gApp->CreateClient<std_srvs::srv::Trigger>(name), ERROR);
+  EXPECT_EQ(gApp->GetClient<std_srvs::srv::SetBool>(name), original);
+  EXPECT_EQ(gApp->DeleteClient(name), OK);
+  EXPECT_EQ(gApp->GetClient<std_srvs::srv::SetBool>(name), nullptr);
+}
+
 TEST_F(RosCommunicatorAppTest, DeleteMissingClientReturnsError)
 {
   EXPECT_EQ(gApp->DeleteClient("nonexistent"), ERROR);
+}
+
+namespace Request = HitchHike::Communication::Request;
+using Trigger = std_srvs::srv::Trigger;
+
+TEST_F(RosCommunicatorAppTest, AsyncCompletionPreservesApplicationFailure)
+{
+  ASSERT_EQ(gApp->CreateService<Trigger>("/async_result", [](const Trigger::Request &) {
+    Trigger::Response response;
+    response.success = false;
+    response.message = "rejected";
+    return response;
+  }), OK);
+  ASSERT_EQ(gApp->CreateClient<Trigger>("/async_result"), OK);
+  auto client = gApp->GetClient<Trigger>("/async_result");
+  ASSERT_TRUE(client->WaitForService(2s));
+  auto request = client->AsyncRequest(Trigger::Request{}, 2s);
+  const auto limit = std::chrono::steady_clock::now() + 3s;
+  while (std::holds_alternative<Request::Pending>(request.Poll()) &&
+    std::chrono::steady_clock::now() < limit)
+  {
+    std::this_thread::sleep_for(5ms);
+  }
+  EXPECT_EQ(request.Cancel(), ERROR);
+  ASSERT_EQ(gApp->Logout(), OK);
+  for (int i = 0; i < 2; ++i)
+  {
+    auto result = request.Poll();
+    auto * done = std::get_if<Request::Completed<Trigger::Response>>(&result);
+    ASSERT_NE(done, nullptr);
+    EXPECT_FALSE(done->response.success);
+    EXPECT_EQ(done->response.message, "rejected");
+  }
+}
+
+TEST_F(RosCommunicatorAppTest, AsyncCancellationIsPerRequestAndPerClient)
+{
+  ASSERT_EQ(gApp->CreateClient<Trigger>("/async_missing"), OK);
+  auto client = gApp->GetClient<Trigger>("/async_missing");
+  auto first = client->AsyncRequest(Trigger::Request{}, 30s);
+  auto second = client->AsyncRequest(Trigger::Request{}, 30s);
+  EXPECT_EQ(first.Cancel(), OK);
+  EXPECT_EQ(first.Cancel(), ERROR);
+  EXPECT_TRUE(std::holds_alternative<Request::Cancelled>(first.Poll()));
+  EXPECT_TRUE(std::holds_alternative<Request::Pending>(second.Poll()));
+  ASSERT_EQ(gApp->DeleteClient("/async_missing"), OK);
+  EXPECT_TRUE(std::holds_alternative<Request::Cancelled>(second.Poll()));
+  EXPECT_TRUE(std::holds_alternative<Request::Cancelled>(client->AsyncRequest(Trigger::Request{}, 30s).Poll()));
+
+  ASSERT_EQ(gApp->CreateClient<Trigger>("/async_missing"), OK);
+  auto third = gApp->GetClient<Trigger>("/async_missing")->AsyncRequest(Trigger::Request{}, 30s);
+  ASSERT_EQ(gApp->Logout(), OK);
+  EXPECT_TRUE(std::holds_alternative<Request::Cancelled>(third.Poll()));
+}
+
+TEST_F(RosCommunicatorAppTest, AsyncCleanupWithoutPolling)
+{
+  auto node = std::make_shared<rclcpp::Node>("async_cleanup");
+  auto raw = node->create_client<Trigger>("/async_cleanup_missing");
+  HitchHike::Communication::RosClient<Trigger> client(raw, node, {});
+  {
+    auto abandoned = client.AsyncRequest(Trigger::Request{}, 30s);
+    ASSERT_TRUE(std::holds_alternative<Request::Pending>(abandoned.Poll()));
+  }
+  EXPECT_EQ(raw->prune_pending_requests(), 0u);
+
+  auto request = client.AsyncRequest(Trigger::Request{}, 10ms);
+  std::this_thread::sleep_for(30ms);
+  rclcpp::spin_some(node);
+  EXPECT_EQ(raw->prune_pending_requests(), 0u);
+  EXPECT_TRUE(std::holds_alternative<Request::TimedOut>(request.Poll()));
+  EXPECT_EQ(request.Cancel(), ERROR);
+  EXPECT_TRUE(std::holds_alternative<Request::TimedOut>(client.AsyncRequest(Trigger::Request{}, 0ms).Poll()));
 }
 
 // ─── Service roundtrip ────────────────────────────────────────────────────────

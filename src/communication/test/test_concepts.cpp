@@ -37,10 +37,8 @@ struct ClientWrongWaitReturn
   STATUS WaitForService(std::chrono::nanoseconds) {return OK;}  // should be bool
   std::optional<ServiceType::Response> Request(
     const ServiceType::Request &, std::chrono::nanoseconds) {return std::nullopt;}
-  STATUS AsyncRequest(
-    const ServiceType::Request &, std::chrono::nanoseconds,
-    std::function<STATUS(const ServiceType::Response &)>,
-    std::function<STATUS()> = [] {return OK;}) {return OK;}
+  RequestHandle<ServiceType::Response> AsyncRequest(
+    const ServiceType::Request &, std::chrono::nanoseconds);
 };
 
 struct ClientMissingAsync
