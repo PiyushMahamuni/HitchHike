@@ -3,7 +3,7 @@ project(motor_interfaces)
 
 # Enable additional compiler warnings for GCC/Clang
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  add_compile_options(-Wall -Wextra -Wpedantic)
+    add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
 # Specify C++ standard
@@ -24,19 +24,19 @@ find_package(rosidl_default_generators REQUIRED)  # Needed for generating interf
 
 # List your custom message files here (ensure these files exist in the 'msg' folder)
 set(MSG_FILES
-  "msg/Feedback.msg"
-  "msg/FeedbackStamped.msg"
-  "msg/FeedbackArrayStamped.msg"
+    "msg/Feedback.msg"
+    "msg/FeedbackStamped.msg"
+    "msg/FeedbackArrayStamped.msg"
 )
 
 rosidl_generate_interfaces(${PROJECT_NAME}
-  ${MSG_FILES}
-  DEPENDENCIES builtin_interfaces std_msgs geometry_msgs
+    ${MSG_FILES}
+    DEPENDENCIES builtin_interfaces std_msgs geometry_msgs
 )
 
 install(
-  DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_cpp/
-  DESTINATION share/${PROJECT_NAME}/rosidl_generator_cpp/
+    DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_cpp/
+    DESTINATION share/${PROJECT_NAME}/rosidl_generator_cpp/
 )
 
 # Export the runtime dependencies for the generated messages.

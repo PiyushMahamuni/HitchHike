@@ -1,17 +1,17 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.ros.org/schema/package_format3.xsd"?>
 <package format="3">
-  <name>Storage</name>
-  <version>1.0.0</version>
-  <description>C++20 Concept-based Storage Library</description>
-  <maintainer email="user@todo.todo">user</maintainer>
-  <license>Apache-2.0</license>
+    <name>Storage</name>
+    <version>1.0.0</version>
+    <description>C++20 Concept-based Storage Library</description>
+    <maintainer email="user@todo.todo">user</maintainer>
+    <license>Apache-2.0</license>
 
-  <buildtool_depend>ament_cmake</buildtool_depend>
+    <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <test_depend>ament_cmake_gtest</test_depend>
+    <test_depend>ament_cmake_gtest</test_depend>
 
-  <export>
-    <build_type>ament_cmake</build_type>
-  </export>
+    <export>
+        <build_type>ament_cmake</build_type>
+    </export>
 </package>

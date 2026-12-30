@@ -3,7 +3,7 @@ project(Storage)
 
 # Enable additional compiler warnings for GCC/Clang
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  add_compile_options(-Wall -Wextra -Wpedantic)
+    add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
 # Specify C++ standard
@@ -16,7 +16,7 @@ find_package(ament_cmake REQUIRED)
 include_directories(include/)
 
 set(SOURCES
-  src/FileIO.cpp
+    src/FileIO.cpp
 )
 
 # -------------------------------------------------------------------
@@ -25,15 +25,15 @@ set(SOURCES
 add_library(${PROJECT_NAME} ${SOURCES})
 
 install(
-  TARGETS
-    ${PROJECT_NAME}
-  DESTINATION
-    lib/${PROJECT_NAME}
+    TARGETS
+        ${PROJECT_NAME}
+    DESTINATION
+        lib/${PROJECT_NAME}
 )
 
 install(
-  DIRECTORY include/
-  DESTINATION include/
+    DIRECTORY include/
+    DESTINATION include/
 )
 
 # -------------------------------------------------------------------
@@ -41,27 +41,27 @@ install(
 # (Ensure app files like src/file_io_app.cpp contain an 'int main()')
 # -------------------------------------------------------------------
 foreach(app file_io_app)
-  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/${app}.cpp")
-    add_executable(${app} src/${app}.cpp)
-    target_include_directories(${app} PRIVATE include/)
-    target_link_libraries(${app} ${PROJECT_NAME})
-    install(TARGETS ${app} DESTINATION lib/${PROJECT_NAME})
-  endif()
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/${app}.cpp")
+        add_executable(${app} src/${app}.cpp)
+        target_include_directories(${app} PRIVATE include/)
+        target_link_libraries(${app} ${PROJECT_NAME})
+        install(TARGETS ${app} DESTINATION lib/${PROJECT_NAME})
+    endif()
 endforeach()
 
 # -------------------------------------------------------------------
 # 3. Testing
 # -------------------------------------------------------------------
 if(BUILD_TESTING)
-  find_package(ament_cmake_gtest REQUIRED)
+    find_package(ament_cmake_gtest REQUIRED)
 
-  ament_add_gtest(test_storage_concepts test/test_storage_concepts.cpp)
-  ament_add_gtest(test_file_io test/test_file_io.cpp)
+    ament_add_gtest(test_storage_concepts test/test_storage_concepts.cpp)
+    ament_add_gtest(test_file_io test/test_file_io.cpp)
 
-  foreach(test_target test_storage_concepts test_file_io)
-    target_include_directories(${test_target} PRIVATE include/)
-    target_link_libraries(${test_target} ${PROJECT_NAME})
-  endforeach()
+    foreach(test_target test_storage_concepts test_file_io)
+        target_include_directories(${test_target} PRIVATE include/)
+        target_link_libraries(${test_target} ${PROJECT_NAME})
+    endforeach()
 endif()
 
 # -------------------------------------------------------------------

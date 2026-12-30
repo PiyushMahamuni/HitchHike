@@ -17,14 +17,14 @@ using namespace Diagnostics;
 class final Manager
 {
 public:
-  Manager() = default;
-  ~Manager() = default;
-  STATUS Prepare();
-  STATUS Cleanup();
-  STATUS Start();
-  STATUS Stop();
+    Manager() = default;
+    ~Manager() = default;
+    STATUS Prepare();
+    STATUS Cleanup();
+    STATUS Start();
+    STATUS Stop();
 
 private:
-  rclcpp::Node::SharedPtr pNode;
+    rclcpp::Node::SharedPtr pNode;
 };
 }

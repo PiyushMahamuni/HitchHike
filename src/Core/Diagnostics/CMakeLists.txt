@@ -3,7 +3,7 @@ project(Diagnostics)
 
 # Enable additional compiler warnings for GCC/Clang
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  add_compile_options(-Wall -Wextra -Wpedantic)
+    add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
 # Specify C++ standard
@@ -21,7 +21,7 @@ find_package(geometry_msgs REQUIRED)
 include_directories(include/)
 
 set(SOURCES
-  src/DiagnosticSink.cpp
+    src/DiagnosticSink.cpp
 )
 
 add_library(${PROJECT_NAME} ${SOURCES})
@@ -32,7 +32,7 @@ target_compile_features(${PROJECT_NAME} PUBLIC c_std_99 cxx_std_20)
 # Install targets and headers
 # -------------------------------------------------------------------
 install(TARGETS ${PROJECT_NAME}
-  DESTINATION lib
+    DESTINATION lib
 )
 
 install(DIRECTORY include/ DESTINATION include)

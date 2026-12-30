@@ -16,12 +16,12 @@ namespace HitchHike::Diagnostics
 class DiagnosticSink
 {
 public:
-  DiagnosticSink() = default;
-  STATUS Init(const std::string & file) noexcept;
+    DiagnosticSink() = default;
+    STATUS Init(const std::string & file) noexcept;
 
 protected:
 
 private:
-  std::fstream file;
+    std::fstream file;
 };
 }

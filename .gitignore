@@ -6,3 +6,6 @@ build.log
 test.log
 test-result.log
 CLAUDE.md
+docs/
+AGENTS.md
+**/AGENTS.md

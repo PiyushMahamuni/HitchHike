@@ -15,27 +15,27 @@ static void onSignal(int) {sRunning = false;}
 
 int main(int argc, char ** argv)
 {
-  std::signal(SIGINT, onSignal);
-  std::signal(SIGTERM, onSignal);
+    std::signal(SIGINT, onSignal);
+    std::signal(SIGTERM, onSignal);
 
-  Communicator comm;
-  comm.InstallCommunicatorApp<CommunicationBackend>("ros");
+    Communicator comm;
+    comm.InstallCommunicatorApp<CommunicationBackend>("ros");
 
-  auto * app = comm.GetCommunicatorApp<CommunicationBackend>("ros");
-  app->Setup(argc, argv);
-  app->Login("pub_node");
-  app->CreatePublisher<std_msgs::msg::String>("/HitchHike/test/chatter");
+    auto * app = comm.GetCommunicatorApp<CommunicationBackend>("ros");
+    app->Setup(argc, argv);
+    app->Login("pub_node");
+    app->CreatePublisher<std_msgs::msg::String>("/HitchHike/test/chatter");
 
-  auto pub = app->GetPublisher<std_msgs::msg::String>("/HitchHike/test/chatter");
+    auto pub = app->GetPublisher<std_msgs::msg::String>("/HitchHike/test/chatter");
 
-  int count = 0;
-  while (sRunning) {
-    std_msgs::msg::String msg;
-    msg.data = "hello " + std::to_string(count++);
-    pub->Publish(msg);
-    RCLCPP_INFO(rclcpp::get_logger("pub_app"), "Published: '%s'", msg.data.c_str());
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
-  }
+    int count = 0;
+    while (sRunning) {
+        std_msgs::msg::String msg;
+        msg.data = "hello " + std::to_string(count++);
+        pub->Publish(msg);
+        RCLCPP_INFO(rclcpp::get_logger("pub_app"), "Published: '%s'", msg.data.c_str());
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    }
 
-  return 0;
+    return 0;
 }

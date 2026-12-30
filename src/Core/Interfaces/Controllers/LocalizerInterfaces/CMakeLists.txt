@@ -3,7 +3,7 @@ project(localizer_interfaces)
 
 # Enable additional compiler warnings for GCC/Clang
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  add_compile_options(-Wall -Wextra -Wpedantic)
+    add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
 # Specify C++ standard
@@ -28,18 +28,18 @@ set(MSG_FILES
 )
 
 set(SRV_FILES
-  "srv/ConfigEnuFrame.srv"
+    "srv/ConfigEnuFrame.srv"
 )
 
 rosidl_generate_interfaces(${PROJECT_NAME}
-  ${MSG_FILES}
-  ${SRV_FILES}
-  DEPENDENCIES builtin_interfaces std_msgs geometry_msgs sensor_msgs
+    ${MSG_FILES}
+    ${SRV_FILES}
+    DEPENDENCIES builtin_interfaces std_msgs geometry_msgs sensor_msgs
 )
 
 install(
-  DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_cpp/
-  DESTINATION share/${PROJECT_NAME}/rosidl_generator_cpp/
+    DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_cpp/
+    DESTINATION share/${PROJECT_NAME}/rosidl_generator_cpp/
 )
 
 # Export the runtime dependencies for the generated messages.

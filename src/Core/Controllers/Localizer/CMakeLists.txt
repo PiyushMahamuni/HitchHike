@@ -3,7 +3,7 @@ project(Localizer)
 
 # Enable additional compiler warnings for GCC/Clang
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  add_compile_options(-Wall -Wextra -Wpedantic)
+    add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
 # Specify C++ standard
@@ -19,22 +19,22 @@ find_package(localizer_interfaces REQUIRED)
 include_directories(include/)
 
 set(SOURCES
-  src/main.cpp
+    src/main.cpp
 )
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 
 ament_target_dependencies(${PROJECT_NAME}
-  rclcpp
-  Diagnostics
-  localizer_interfaces
+    rclcpp
+    Diagnostics
+    localizer_interfaces
 )
 
 install(
-  TARGETS
-    ${PROJECT_NAME}
-  DESTINATION
-    lib/${PROJECT_NAME}
+    TARGETS
+        ${PROJECT_NAME}
+    DESTINATION
+        lib/${PROJECT_NAME}
 )
 
 # Export the runtime dependencies for the generated messages.

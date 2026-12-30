@@ -13,21 +13,21 @@ namespace HitchHike::Communication
 // Each variant holds owning pointers so the concrete types need not be movable.
 // ---------------------------------------------------------------------------
 using MessengerApp_VT = std::variant<
-  std::unique_ptr<RosCommunicatorApp>
+    std::unique_ptr<RosCommunicatorApp>
 >;
 
 using CommunicatorApp_VT = std::variant<
-  std::unique_ptr<RosCommunicatorApp>
+    std::unique_ptr<RosCommunicatorApp>
 >;
 
 // No concrete FullCommunicatorApp yet; monostate holds the slot open.
 using FullCommunicatorApp_VT = std::variant<
-  std::monostate
+    std::monostate
 >;
 
 // No concrete StreamerApp yet; monostate holds the slot open.
 using StreamerApp_VT = std::variant<
-  std::monostate
+    std::monostate
 >;
 
 // ---------------------------------------------------------------------------
@@ -38,69 +38,69 @@ using StreamerApp_VT = std::variant<
 class Communicator
 {
 public:
-  template<typename M>
-  requires MessengerApp<M>
-  STATUS InstallMessengerApp(const std::string & name)
-  {
-    messengers[name] = std::make_unique<M>();
-    return OK;
-  }
+    template<typename M>
+    requires MessengerApp<M>
+    STATUS InstallMessengerApp(const std::string & name)
+    {
+        messengers[name] = std::make_unique<M>();
+        return OK;
+    }
 
-  template<typename C>
-  requires CommunicatorApp<C>
-  STATUS InstallCommunicatorApp(const std::string & name)
-  {
-    communicators[name] = std::make_unique<C>();
-    return OK;
-  }
+    template<typename C>
+    requires CommunicatorApp<C>
+    STATUS InstallCommunicatorApp(const std::string & name)
+    {
+        communicators[name] = std::make_unique<C>();
+        return OK;
+    }
 
-  template<typename FC>
-  requires FullCommunicatorApp<FC>
-  STATUS InstallFullCommunicatorApp(const std::string & name)
-  {
-    fullCommunicators[name] = std::make_unique<FC>();
-    return OK;
-  }
+    template<typename FC>
+    requires FullCommunicatorApp<FC>
+    STATUS InstallFullCommunicatorApp(const std::string & name)
+    {
+        fullCommunicators[name] = std::make_unique<FC>();
+        return OK;
+    }
 
-  template<StreamerApp S>
-  STATUS InstallStreamingApp(const std::string & name)
-  {
-    streamers[name] = std::make_unique<S>();
-    return OK;
-  }
+    template<StreamerApp S>
+    STATUS InstallStreamingApp(const std::string & name)
+    {
+        streamers[name] = std::make_unique<S>();
+        return OK;
+    }
 
-  STATUS UninstallApp(const std::string & name)
-  {
-    bool erased = messengers.erase(name) || communicators.erase(name) ||
-      fullCommunicators.erase(name) || streamers.erase(name);
-    return erased ? OK : ERROR;
-  }
+    STATUS UninstallApp(const std::string & name)
+    {
+        bool erased = messengers.erase(name) || communicators.erase(name) ||
+            fullCommunicators.erase(name) || streamers.erase(name);
+        return erased ? OK : ERROR;
+    }
 
-  // Retrieve a typed messenger app by name. Returns nullptr if not found or wrong type.
-  template<typename M>
-  requires MessengerApp<M>
-  M * GetMessengerApp(const std::string & name)
-  {
-    auto it = messengers.find(name);
-    if (it == messengers.end()) {return nullptr;}
-    auto * ptr = std::get_if<std::unique_ptr<M>>(&it->second);
-    return ptr ? ptr->get() : nullptr;
-  }
+    // Retrieve a typed messenger app by name. Returns nullptr if not found or wrong type.
+    template<typename M>
+    requires MessengerApp<M>
+    M * GetMessengerApp(const std::string & name)
+    {
+        auto it = messengers.find(name);
+        if (it == messengers.end()) {return nullptr;}
+        auto * ptr = std::get_if<std::unique_ptr<M>>(&it->second);
+        return ptr ? ptr->get() : nullptr;
+    }
 
-  template<typename C>
-  requires CommunicatorApp<C>
-  C * GetCommunicatorApp(const std::string & name)
-  {
-    auto it = communicators.find(name);
-    if (it == communicators.end()) {return nullptr;}
-    auto * ptr = std::get_if<std::unique_ptr<C>>(&it->second);
-    return ptr ? ptr->get() : nullptr;
-  }
+    template<typename C>
+    requires CommunicatorApp<C>
+    C * GetCommunicatorApp(const std::string & name)
+    {
+        auto it = communicators.find(name);
+        if (it == communicators.end()) {return nullptr;}
+        auto * ptr = std::get_if<std::unique_ptr<C>>(&it->second);
+        return ptr ? ptr->get() : nullptr;
+    }
 
 private:
-  std::unordered_map<std::string, MessengerApp_VT> messengers;
-  std::unordered_map<std::string, CommunicatorApp_VT> communicators;
-  std::unordered_map<std::string, FullCommunicatorApp_VT> fullCommunicators;
-  std::unordered_map<std::string, StreamerApp_VT> streamers;
+    std::unordered_map<std::string, MessengerApp_VT> messengers;
+    std::unordered_map<std::string, CommunicatorApp_VT> communicators;
+    std::unordered_map<std::string, FullCommunicatorApp_VT> fullCommunicators;
+    std::unordered_map<std::string, StreamerApp_VT> streamers;
 };
 } // namespace HitchHike::Communication

@@ -3,7 +3,7 @@ project(Communication)
 
 # Enable additional compiler warnings for GCC/Clang
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  add_compile_options(-Wall -Wextra -Wpedantic)
+    add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
 # Specify C++ standard
@@ -20,55 +20,55 @@ find_package(std_srvs REQUIRED)
 include_directories(include/)
 
 set(SOURCES
-  src/RosCommunicatorApp.cpp
-  src/Communicator.cpp
+    src/RosCommunicatorApp.cpp
+    src/Communicator.cpp
 )
 
 add_library(${PROJECT_NAME} ${SOURCES})
 
 ament_target_dependencies(${PROJECT_NAME}
-  rclcpp
-  Diagnostics
-  std_srvs
-  std_msgs
+    rclcpp
+    Diagnostics
+    std_srvs
+    std_msgs
 )
 
 install(
-  TARGETS
-    ${PROJECT_NAME}
-  DESTINATION
-    lib/${PROJECT_NAME}
+    TARGETS
+        ${PROJECT_NAME}
+    DESTINATION
+        lib/${PROJECT_NAME}
 )
 
 # -------------------------------------------------------------------
 # Pub/Sub integration test executables
 # -------------------------------------------------------------------
 foreach(app pub_app sub_app client_app async_client_app service_app)
-  add_executable(${app} test/${app}.cpp)
-  target_include_directories(${app} PRIVATE include/)
-  ament_target_dependencies(${app} rclcpp std_msgs std_srvs Diagnostics)
-  target_link_libraries(${app} ${PROJECT_NAME})
-  install(TARGETS ${app} DESTINATION lib/${PROJECT_NAME})
+    add_executable(${app} test/${app}.cpp)
+    target_include_directories(${app} PRIVATE include/)
+    ament_target_dependencies(${app} rclcpp std_msgs std_srvs Diagnostics)
+    target_link_libraries(${app} ${PROJECT_NAME})
+    install(TARGETS ${app} DESTINATION lib/${PROJECT_NAME})
 endforeach()
 
 if(BUILD_TESTING)
-  find_package(ament_cmake_gtest REQUIRED)
-  find_package(std_srvs REQUIRED)
+    find_package(ament_cmake_gtest REQUIRED)
+    find_package(std_srvs REQUIRED)
 
-  ament_add_gtest(test_concepts test/test_concepts.cpp)
-  ament_add_gtest(test_ros_communicator_app test/test_ros_communicator_app.cpp)
-  ament_add_gtest(test_communicator test/test_communicator.cpp)
+    ament_add_gtest(test_concepts test/test_concepts.cpp)
+    ament_add_gtest(test_ros_communicator_app test/test_ros_communicator_app.cpp)
+    ament_add_gtest(test_communicator test/test_communicator.cpp)
 
-  foreach(test_target test_concepts test_ros_communicator_app test_communicator)
-    target_include_directories(${test_target} PRIVATE include/)
-    ament_target_dependencies(${test_target}
-      rclcpp
-      std_msgs
-      std_srvs
-      Diagnostics
-    )
-    target_link_libraries(${test_target} ${PROJECT_NAME})
-  endforeach()
+    foreach(test_target test_concepts test_ros_communicator_app test_communicator)
+        target_include_directories(${test_target} PRIVATE include/)
+        ament_target_dependencies(${test_target}
+            rclcpp
+            std_msgs
+            std_srvs
+            Diagnostics
+        )
+        target_link_libraries(${test_target} ${PROJECT_NAME})
+    endforeach()
 endif()
 
 # Export the runtime dependencies for the generated messages.

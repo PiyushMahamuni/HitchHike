@@ -14,13 +14,13 @@ struct Pending {};
 template<typename T>
 struct Completed
 {
-  T response;
+    T response;
 };
 
 struct TimedOut {};
 struct Failed
 {
-  Diagnostics::STATUS reason;
+    Diagnostics::STATUS reason;
 };
 struct Cancelled {};
 
@@ -32,41 +32,41 @@ template<typename T>
 class RequestHandle
 {
 public:
-  struct Operation
-  {
-    virtual ~Operation() = default;
-    virtual Request::Result<T> Poll() = 0;
-    virtual Diagnostics::STATUS Cancel() noexcept = 0;
-  };
-
-  explicit RequestHandle(std::shared_ptr<Operation> operation)
-  : operation(std::move(operation)) {}
-
-  RequestHandle(RequestHandle &&) noexcept = default;
-  RequestHandle & operator=(RequestHandle && other) noexcept
-  {
-    if (this != &other)
+    struct Operation
     {
-      Cancel();
-      operation = std::move(other.operation);
+        virtual ~Operation() = default;
+        virtual Request::Result<T> Poll() = 0;
+        virtual Diagnostics::STATUS Cancel() noexcept = 0;
+    };
+
+    explicit RequestHandle(std::shared_ptr<Operation> operation)
+    : operation(std::move(operation)) {}
+
+    RequestHandle(RequestHandle &&) noexcept = default;
+    RequestHandle & operator=(RequestHandle && other) noexcept
+    {
+        if (this != &other)
+        {
+            Cancel();
+            operation = std::move(other.operation);
+        }
+        return *this;
     }
-    return *this;
-  }
 
-  ~RequestHandle() {Cancel();}
+    ~RequestHandle() {Cancel();}
 
-  Request::Result<T> Poll() const
-  {
-    if (!operation) {return Request::Cancelled{};}
-    return operation->Poll();
-  }
+    Request::Result<T> Poll() const
+    {
+        if (!operation) {return Request::Cancelled{};}
+        return operation->Poll();
+    }
 
-  Diagnostics::STATUS Cancel() noexcept
-  {
-    return operation ? operation->Cancel() : Diagnostics::ERROR;
-  }
+    Diagnostics::STATUS Cancel() noexcept
+    {
+        return operation ? operation->Cancel() : Diagnostics::ERROR;
+    }
 
 private:
-  std::shared_ptr<Operation> operation;
+    std::shared_ptr<Operation> operation;
 };
 } // namespace HitchHike::Communication

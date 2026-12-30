@@ -8,70 +8,70 @@ using namespace HitchHike::Diagnostics;
 
 struct PubNoMessageType
 {
-  STATUS Publish(const std_msgs::msg::Empty &) {return OK;}
+    STATUS Publish(const std_msgs::msg::Empty &) {return OK;}
 };
 
 struct PubNoPublish
 {
-  using MessageType = std_msgs::msg::Empty;
+    using MessageType = std_msgs::msg::Empty;
 };
 
 struct PubWrongReturn
 {
-  using MessageType = std_msgs::msg::Empty;
-  void Publish(const std_msgs::msg::Empty &) {}
+    using MessageType = std_msgs::msg::Empty;
+    void Publish(const std_msgs::msg::Empty &) {}
 };
 
 // ─── Bad Client types ──────────────────────────────────────────────────────────
 
 struct ClientNoServiceType
 {
-  bool WaitForService(std::chrono::nanoseconds) {return false;}
-  std::optional<std_srvs::srv::Trigger::Response> Request(
-    const std_srvs::srv::Trigger::Request &, std::chrono::nanoseconds) {return std::nullopt;}
+    bool WaitForService(std::chrono::nanoseconds) {return false;}
+    std::optional<std_srvs::srv::Trigger::Response> Request(
+        const std_srvs::srv::Trigger::Request &, std::chrono::nanoseconds) {return std::nullopt;}
 };
 
 struct ClientWrongWaitReturn
 {
-  using ServiceType = std_srvs::srv::Trigger;
-  STATUS WaitForService(std::chrono::nanoseconds) {return OK;}  // should be bool
-  std::optional<ServiceType::Response> Request(
-    const ServiceType::Request &, std::chrono::nanoseconds) {return std::nullopt;}
-  RequestHandle<ServiceType::Response> AsyncRequest(
-    const ServiceType::Request &, std::chrono::nanoseconds);
+    using ServiceType = std_srvs::srv::Trigger;
+    STATUS WaitForService(std::chrono::nanoseconds) {return OK;}  // should be bool
+    std::optional<ServiceType::Response> Request(
+        const ServiceType::Request &, std::chrono::nanoseconds) {return std::nullopt;}
+    RequestHandle<ServiceType::Response> AsyncRequest(
+        const ServiceType::Request &, std::chrono::nanoseconds);
 };
 
 struct ClientMissingAsync
 {
-  using ServiceType = std_srvs::srv::Trigger;
-  bool WaitForService(std::chrono::nanoseconds) {return false;}
-  std::optional<ServiceType::Response> Request(
-    const ServiceType::Request &, std::chrono::nanoseconds) {return std::nullopt;}
-  // No AsyncRequest
+    using ServiceType = std_srvs::srv::Trigger;
+    bool WaitForService(std::chrono::nanoseconds) {return false;}
+    std::optional<ServiceType::Response> Request(
+        const ServiceType::Request &, std::chrono::nanoseconds) {return std::nullopt;}
+    // No AsyncRequest
 };
 
 // ─── Bad MessengerApp / CommunicatorApp types ──────────────────────────────────
 
 struct PartialMessenger
 {
-  STATUS Login(const std::string &) {return OK;}
-  STATUS Logout() {return OK;}
-  // Missing CreatePublisher, GetPublisher, CreateSubscriber, etc.
+    STATUS Login(const std::string &) {return OK;}
+    STATUS Logout() {return OK;}
+    // Missing CreatePublisher, GetPublisher, CreateSubscriber, etc.
 };
 
 // Satisfies MessengerApp but not CommunicatorApp (no Setup, no client/service methods).
 struct MessengerOnlyApp
 {
-  STATUS Login(const std::string &);
-  STATUS Logout();
-  template<typename T>
-  STATUS CreatePublisher(const std::string &);
-  template<typename T>
-  std::shared_ptr<ProxyPublisher> GetPublisher(const std::string &);
-  template<typename T>
-  STATUS CreateSubscriber(const std::string &, Callback<T>);
-  STATUS DeletePublisher(const std::string &);
-  STATUS DeleteSubscriber(const std::string &);
+    STATUS Login(const std::string &);
+    STATUS Logout();
+    template<typename T>
+    STATUS CreatePublisher(const std::string &);
+    template<typename T>
+    std::shared_ptr<ProxyPublisher> GetPublisher(const std::string &);
+    template<typename T>
+    STATUS CreateSubscriber(const std::string &, Callback<T>);
+    STATUS DeletePublisher(const std::string &);
+    STATUS DeleteSubscriber(const std::string &);
 };
 
 // ─── Compile-time assertions (build fails if a concept is too permissive) ──────
@@ -128,111 +128,111 @@ static_assert(!FullCommunicatorApp<ProxyStreamerApp>);  // no messaging
 
 TEST(Publisher, AcceptsCorrectType)
 {
-  EXPECT_TRUE((Publisher<ProxyPublisher>));
+    EXPECT_TRUE((Publisher<ProxyPublisher>));
 }
 
 TEST(Publisher, RejectsMissingMessageType)
 {
-  EXPECT_FALSE((Publisher<PubNoMessageType>));
+    EXPECT_FALSE((Publisher<PubNoMessageType>));
 }
 
 TEST(Publisher, RejectsMissingPublish)
 {
-  EXPECT_FALSE((Publisher<PubNoPublish>));
+    EXPECT_FALSE((Publisher<PubNoPublish>));
 }
 
 TEST(Publisher, RejectsWrongReturnType)
 {
-  EXPECT_FALSE((Publisher<PubWrongReturn>));
+    EXPECT_FALSE((Publisher<PubWrongReturn>));
 }
 
 TEST(Publisher, RejectsPrimitiveAndUnrelatedTypes)
 {
-  EXPECT_FALSE((Publisher<int>));
-  EXPECT_FALSE((Publisher<std::string>));
-  EXPECT_FALSE((Publisher<ProxyStreamerApp>));
+    EXPECT_FALSE((Publisher<int>));
+    EXPECT_FALSE((Publisher<std::string>));
+    EXPECT_FALSE((Publisher<ProxyStreamerApp>));
 }
 
 TEST(Client, AcceptsCorrectType)
 {
-  EXPECT_TRUE((Client<ProxyClient>));
+    EXPECT_TRUE((Client<ProxyClient>));
 }
 
 TEST(Client, RejectsMissingServiceType)
 {
-  EXPECT_FALSE((Client<ClientNoServiceType>));
+    EXPECT_FALSE((Client<ClientNoServiceType>));
 }
 
 TEST(Client, RejectsWrongWaitForServiceReturn)
 {
-  EXPECT_FALSE((Client<ClientWrongWaitReturn>));
+    EXPECT_FALSE((Client<ClientWrongWaitReturn>));
 }
 
 TEST(Client, RejectsMissingAsyncRequest)
 {
-  EXPECT_FALSE((Client<ClientMissingAsync>));
+    EXPECT_FALSE((Client<ClientMissingAsync>));
 }
 
 TEST(Client, RejectsUnrelatedTypes)
 {
-  EXPECT_FALSE((Client<int>));
-  EXPECT_FALSE((Client<ProxyPublisher>));
+    EXPECT_FALSE((Client<int>));
+    EXPECT_FALSE((Client<ProxyPublisher>));
 }
 
 TEST(MessengerApp, AcceptsCorrectTypes)
 {
-  EXPECT_TRUE((MessengerApp<ProxyFullCommunicatorApp>));
-  EXPECT_TRUE((MessengerApp<MessengerOnlyApp>));
+    EXPECT_TRUE((MessengerApp<ProxyFullCommunicatorApp>));
+    EXPECT_TRUE((MessengerApp<MessengerOnlyApp>));
 }
 
 TEST(MessengerApp, RejectsPartialImplementation)
 {
-  EXPECT_FALSE((MessengerApp<PartialMessenger>));
+    EXPECT_FALSE((MessengerApp<PartialMessenger>));
 }
 
 TEST(MessengerApp, RejectsUnrelatedTypes)
 {
-  EXPECT_FALSE((MessengerApp<int>));
-  EXPECT_FALSE((MessengerApp<ProxyPublisher>));
-  EXPECT_FALSE((MessengerApp<ProxyClient>));
-  EXPECT_FALSE((MessengerApp<ProxyStreamerApp>));
+    EXPECT_FALSE((MessengerApp<int>));
+    EXPECT_FALSE((MessengerApp<ProxyPublisher>));
+    EXPECT_FALSE((MessengerApp<ProxyClient>));
+    EXPECT_FALSE((MessengerApp<ProxyStreamerApp>));
 }
 
 TEST(CommunicatorApp, AcceptsCorrectType)
 {
-  EXPECT_TRUE((CommunicatorApp<ProxyFullCommunicatorApp>));
+    EXPECT_TRUE((CommunicatorApp<ProxyFullCommunicatorApp>));
 }
 
 TEST(CommunicatorApp, RejectsMessengerOnlyApp)
 {
-  // Satisfies MessengerApp but is missing Setup + client/service methods.
-  EXPECT_FALSE((CommunicatorApp<MessengerOnlyApp>));
+    // Satisfies MessengerApp but is missing Setup + client/service methods.
+    EXPECT_FALSE((CommunicatorApp<MessengerOnlyApp>));
 }
 
 TEST(CommunicatorApp, RejectsUnrelatedTypes)
 {
-  EXPECT_FALSE((CommunicatorApp<int>));
-  EXPECT_FALSE((CommunicatorApp<ProxyPublisher>));
-  EXPECT_FALSE((CommunicatorApp<ProxyStreamerApp>));
+    EXPECT_FALSE((CommunicatorApp<int>));
+    EXPECT_FALSE((CommunicatorApp<ProxyPublisher>));
+    EXPECT_FALSE((CommunicatorApp<ProxyStreamerApp>));
 }
 
 TEST(FullCommunicatorApp, AcceptsCorrectType)
 {
-  EXPECT_TRUE((FullCommunicatorApp<ProxyFullCommunicatorApp>));
+    EXPECT_TRUE((FullCommunicatorApp<ProxyFullCommunicatorApp>));
 }
 
 TEST(FullCommunicatorApp, RejectsMessengerWithoutStreaming)
 {
-  EXPECT_FALSE((FullCommunicatorApp<MessengerOnlyApp>));
+    EXPECT_FALSE((FullCommunicatorApp<MessengerOnlyApp>));
 }
 
 TEST(FullCommunicatorApp, RejectsStreamerWithoutMessaging)
 {
-  EXPECT_FALSE((FullCommunicatorApp<ProxyStreamerApp>));
+    EXPECT_FALSE((FullCommunicatorApp<ProxyStreamerApp>));
 }
 
 int main(int argc, char ** argv)
 {
-  ::testing::InitGoogleTest(&argc, argv);
-  return RUN_ALL_TESTS();
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
 }

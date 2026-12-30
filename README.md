@@ -16,14 +16,14 @@ cmake -S . -B build/cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build/cmake --parallel 4
 ctest --test-dir build/cmake --output-on-failure
 source build/cmake/install/setup.bash
-ros2 run communication pub_app
+ros2 run Communication pub_app
 ```
 
 The root project builds all nine packages and stages their installs under
 `build/cmake/install`. Each package keeps its own CMake configuration for
 ROS code generation and standalone builds. To iterate on one package, use
-`cmake --build build/cmake --target communication` and
-`ctest --test-dir build/cmake -R communication --output-on-failure`.
+`cmake --build build/cmake --target Communication` and
+`ctest --test-dir build/cmake -R Communication --output-on-failure`.
 
 `bash Build.sh --test` wraps the same workflow. Omit `--test` to skip building
 and running tests. Add `Debug` for debug symbols or `--clean` to remove
