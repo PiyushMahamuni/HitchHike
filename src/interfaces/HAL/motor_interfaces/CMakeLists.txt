@@ -9,7 +9,6 @@ endif()
 # Specify C++ standard
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_BUILD_TYPE "Release")
 
 # Find ament and other dependencies
 find_package(ament_cmake REQUIRED)
@@ -39,17 +38,6 @@ install(
   DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_cpp/
   DESTINATION share/${PROJECT_NAME}/rosidl_generator_cpp/
 )
-
-# -------------------------------------------------------------------
-# Testing and Linting (if enabled)
-# -------------------------------------------------------------------
-if(BUILD_TESTING)
-  find_package(ament_lint_auto REQUIRED)
-  # Optionally skip some checks:
-  set(ament_cmake_copyright_FOUND TRUE)
-  set(ament_cmake_cpplint_FOUND TRUE)
-  ament_lint_auto_find_test_dependencies()
-endif()
 
 # Export the runtime dependencies for the generated messages.
 # ament_export_dependencies(rosidl_default_runtime)

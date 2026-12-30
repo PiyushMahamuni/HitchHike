@@ -20,7 +20,7 @@ fi
 
 if [ "$CLEAN" = true ]; then
     echo "Cleaning previous build..."
-    rm -rf build install log
+    rm -rf build/cmake
 fi
 
 if [ "$TEST" = true ]; then
@@ -29,12 +29,9 @@ else
     BUILD_TESTING="OFF"
 fi
 
-# ament_uncrustify --reformat
-colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE="$BUILD_TYPE" -DBUILD_TESTING="$BUILD_TESTING" 2>&1 | tee build.log
+cmake -S . -B build/cmake -DCMAKE_BUILD_TYPE="$BUILD_TYPE" -DBUILD_TESTING="$BUILD_TESTING"
+cmake --build build/cmake --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}" 2>&1 | tee build.log
 
 if [ "$TEST" = true ]; then
-    colcon test | tee test.log
-    colcon test-result --verbose | tee test-result.log
+    ctest --test-dir build/cmake --output-on-failure --no-tests=error | tee test.log
 fi
-
-echo "$BUILD_TYPE"

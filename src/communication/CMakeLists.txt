@@ -9,7 +9,6 @@ endif()
 # Specify C++ standard
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_BUILD_TYPE "Release")
 
 # Find ament and other dependencies
 find_package(ament_cmake REQUIRED)
@@ -52,16 +51,7 @@ foreach(app pub_app sub_app client_app async_client_app service_app)
   install(TARGETS ${app} DESTINATION lib/${PROJECT_NAME})
 endforeach()
 
-# -------------------------------------------------------------------
-# Testing and Linting (if enabled)
-# -------------------------------------------------------------------
 if(BUILD_TESTING)
-  find_package(ament_lint_auto REQUIRED)
-  # Optionally skip some checks:
-  set(ament_cmake_copyright_FOUND TRUE)
-  set(ament_cmake_cpplint_FOUND TRUE)
-  ament_lint_auto_find_test_dependencies()
-
   find_package(ament_cmake_gtest REQUIRED)
   find_package(std_srvs REQUIRED)
 

@@ -8,8 +8,8 @@ set -e
 source /opt/ros/jazzy/setup.bash
 
 # Source the workspace if it has been built
-if [ -f /ros2_ws/install/setup.bash ]; then
-    source /ros2_ws/install/setup.bash
+if [ -f "$PWD"/build/cmake/install/setup.bash ]; then
+    source "$PWD"/build/cmake/install/setup.bash
 fi
 
 exec "$@"

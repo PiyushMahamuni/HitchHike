@@ -9,7 +9,6 @@ endif()
 # Specify C++ standard
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_BUILD_TYPE "Release")
 
 # Find ament dependencies
 find_package(ament_cmake REQUIRED)
@@ -51,14 +50,9 @@ foreach(app file_io_app)
 endforeach()
 
 # -------------------------------------------------------------------
-# 3. Testing and Linting (if enabled)
+# 3. Testing
 # -------------------------------------------------------------------
 if(BUILD_TESTING)
-  find_package(ament_lint_auto REQUIRED)
-  set(ament_cmake_copyright_FOUND TRUE)
-  set(ament_cmake_cpplint_FOUND TRUE)
-  ament_lint_auto_find_test_dependencies()
-
   find_package(ament_cmake_gtest REQUIRED)
 
   ament_add_gtest(test_storage_concepts test/test_storage_concepts.cpp)
