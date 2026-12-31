@@ -1,6 +1,6 @@
 #include <zlac8015d/ModbusResponder.hpp>
 #include <zlac8015d/SimulatedDrive.hpp>
-#include <Simulator/SimulationInterface.hpp>
+#include <Simulator/Simulator.hpp>
 #include <zlac8015d/ZLAC8015DDriver.hpp>
 #include <gtest/gtest.h>
 
@@ -50,8 +50,33 @@ TEST(DriverTransaction, DistinguishesDeviceRejectionSilenceAndBadAcknowledgement
 TEST(DriverTransaction, Native2DFeedbackAdvancesOnlyOnTicks)
 {
     using namespace Simulation;
-    std::unique_ptr<SimulationInterface> world = CreateSimulation(BackendKind::Native2D);
-    DifferentialDriveHandle& robot = world->Spawn(DifferentialDriveSpec{0.2, 0.4});
+    Simulator_VT backend = CreateSimulation(BackendKind::Native2D);
+    SimulationInterface& world = *std::get<std::unique_ptr<Native2D>>(backend);
+    EntityID robotId = 42;
+    EXPECT_FALSE(world.GetEntityHandle(robotId));
+    EXPECT_EQ(world.Spawn(DifferentialDriveSpec{0, 0.4}, robotId), Diagnostics::DATA_INVALID);
+    EXPECT_EQ(robotId, 42);
+    EntityID removedId{};
+    ASSERT_EQ(world.Spawn(DifferentialDriveSpec{0.2, 0.4}, removedId), Diagnostics::OK);
+    ASSERT_EQ(world.Spawn(DifferentialDriveSpec{0.2, 0.4}, robotId), Diagnostics::OK);
+    const EntityHandleResult handle = world.GetEntityHandle(robotId);
+    ASSERT_TRUE(handle);
+    DifferentialDriveHandle& robot = std::get<std::reference_wrapper<DifferentialDriveHandle>>(*handle).get();
+    EntityID otherId{};
+    ASSERT_EQ(world.Spawn(DifferentialDriveSpec{0.2, 0.4}, otherId), Diagnostics::OK);
+    EXPECT_NE(robotId, otherId);
+    ASSERT_EQ(world.EraseEntity(removedId), Diagnostics::OK);
+    EXPECT_EQ(world.EraseEntity(removedId), Diagnostics::DATA_INVALID);
+    EXPECT_FALSE(world.GetEntityHandle(removedId));
+    const EntityHandleResult survivingHandle = world.GetEntityHandle(robotId);
+    ASSERT_TRUE(survivingHandle);
+    EXPECT_EQ(&std::get<std::reference_wrapper<DifferentialDriveHandle>>(*survivingHandle).get(), &robot);
+    EXPECT_TRUE(world.GetEntityHandle(otherId));
+    EntityID replacementId{};
+    ASSERT_EQ(world.Spawn(DifferentialDriveSpec{0.2, 0.4}, replacementId), Diagnostics::OK);
+    EXPECT_NE(removedId, replacementId);
+    EXPECT_FALSE(world.GetEntityHandle(removedId));
+    EXPECT_EQ(world.Step(-1), Diagnostics::DATA_INVALID);
     ZLAC8015DEmulator device{1024};
     SimulatedDrive binding(device, robot);
     HAL::ModbusRtuClient client([&](std::span<const std::uint8_t> frame) {
@@ -63,7 +88,7 @@ TEST(DriverTransaction, Native2DFeedbackAdvancesOnlyOnTicks)
     ASSERT_EQ(driver.SetWheelSpeeds(60, 60).status, Status::Ok);
     EXPECT_EQ(driver.SetWheelSpeeds(0, 3001).status, Status::DeviceException);
     binding.ApplyCommands();
-    world->Step(1);
+    ASSERT_EQ(world.Step(1), Diagnostics::OK);
     const double circumference_m = std::numbers::pi * 0.2;
     EXPECT_NEAR(robot.Snapshot().x_m, circumference_m, 1e-12);
     std::array<HAL::ZLAC8015DDriver::WheelFeedback, 2> feedback{};
@@ -78,7 +103,7 @@ TEST(DriverTransaction, Native2DFeedbackAdvancesOnlyOnTicks)
     }
     ASSERT_EQ(driver.SetWheelSpeeds(-60, 60).status, Status::Ok);
     binding.ApplyCommands();
-    world->Step(2);
+    ASSERT_EQ(world.Step(2), Diagnostics::OK);
     EXPECT_NEAR(robot.Snapshot().x_m, circumference_m, 1e-12);
     EXPECT_NEAR(robot.Snapshot().y_m, 0, 1e-12);
     EXPECT_NEAR(robot.Snapshot().heading_rad, 2 * std::numbers::pi, 1e-12);
@@ -88,7 +113,7 @@ TEST(DriverTransaction, Native2DFeedbackAdvancesOnlyOnTicks)
     EXPECT_EQ(feedback[1].position_counts, 3072);
     ASSERT_EQ(driver.Stop().status, Status::Ok);
     binding.ApplyCommands();
-    world->Step(1);
+    ASSERT_EQ(world.Step(1), Diagnostics::OK);
     ASSERT_EQ(driver.ReadFeedback(feedback).status, Status::Ok);
     EXPECT_EQ(feedback[0].velocity_rpm, 0);
     EXPECT_EQ(feedback[1].velocity_rpm, 0);

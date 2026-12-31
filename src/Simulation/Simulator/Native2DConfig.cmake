@@ -1,3 +1,5 @@
 include(CMakeFindDependencyMacro)
 find_dependency(Entities)
+find_dependency(Diagnostics)
 include("${CMAKE_CURRENT_LIST_DIR}/Native2DTargets.cmake")
+set_property(TARGET Native2D APPEND PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${Diagnostics_INCLUDE_DIRS}")

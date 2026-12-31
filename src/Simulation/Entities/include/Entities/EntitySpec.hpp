@@ -1,6 +1,9 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
+#include <functional>
+#include <optional>
 #include <variant>
 
 namespace HitchHike::Simulation
@@ -12,6 +15,7 @@ namespace HitchHike::Simulation
     };
 
     using EntitySpec = std::variant<DifferentialDriveSpec>;
+    using EntityID = std::uint64_t;
 
     struct RobotSnapshot
     {
@@ -31,4 +35,7 @@ namespace HitchHike::Simulation
     protected:
         virtual ~DifferentialDriveHandle() = default;
     };
+
+    using EntityHandle_VT = std::variant<std::reference_wrapper<DifferentialDriveHandle>>;
+    using EntityHandleResult = std::optional<EntityHandle_VT>;
 }

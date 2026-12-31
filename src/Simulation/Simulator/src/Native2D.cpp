@@ -1,48 +1,67 @@
-#include <Simulator/SimulationInterface.hpp>
-#include <Entities/DifferentialDriveRobot.hpp>
+#include <Simulator/Native2D.hpp>
 #include <cmath>
+#include <limits>
+#include <new>
 #include <stdexcept>
-#include <vector>
 
 namespace HitchHike::Simulation
 {
-    namespace
+    Diagnostics::STATUS Native2D::Spawn(const EntitySpec& entity, EntityID& id)
     {
-        class Native2D final : public SimulationInterface
+        if (nextId == std::numeric_limits<EntityID>::max())
         {
-        public:
-            DifferentialDriveHandle& Spawn(const EntitySpec& entity) override
-            {
-                robots.push_back(std::make_unique<DifferentialDriveRobot>(std::get<DifferentialDriveSpec>(entity)));
-                return *robots.back();
-            }
+            return Diagnostics::LOW_RESOURCE;
+        }
 
-            void Step(double duration_s) override
+        try
+        {
+            std::visit([this](const DifferentialDriveSpec& spec)
             {
-                if (!std::isfinite(duration_s) || duration_s < 0)
-                {
-                    throw std::invalid_argument("Step duration must be finite and nonnegative");
-                }
-                if (duration_s > 0)
-                {
-                    for (const std::unique_ptr<DifferentialDriveRobot>& robot : robots)
-                    {
-                        robot->Advance(duration_s);
-                    }
-                }
-            }
+                entities.emplace(nextId, std::make_unique<DifferentialDriveRobot>(spec));
+            }, entity);
+        }
+        catch (const std::invalid_argument&)
+        {
+            return Diagnostics::DATA_INVALID;
+        }
+        catch (const std::bad_alloc&)
+        {
+            return Diagnostics::LOW_RESOURCE;
+        }
 
-        private:
-            std::vector<std::unique_ptr<DifferentialDriveRobot>> robots;
-        };
+        id = nextId++;
+        return Diagnostics::OK;
     }
 
-    std::unique_ptr<SimulationInterface> CreateSimulation(BackendKind backend)
+    Diagnostics::STATUS Native2D::Step(double duration_s)
     {
-        if (backend != BackendKind::Native2D)
+        if (!std::isfinite(duration_s) || duration_s < 0)
         {
-            throw std::invalid_argument("Unsupported simulation backend");
+            return Diagnostics::DATA_INVALID;
         }
-        return std::make_unique<Native2D>();
+        if (duration_s > 0)
+        {
+            for (const auto& [id, robot] : entities)
+            {
+                robot->Advance(duration_s);
+            }
+        }
+        return Diagnostics::OK;
+    }
+
+    EntityHandleResult Native2D::GetEntityHandle(EntityID id)
+    {
+        const decltype(entities)::const_iterator entity = entities.find(id);
+        if (entity == entities.end())
+        {
+            return std::nullopt;
+        }
+        DifferentialDriveHandle& handle = *entity->second;
+        return EntityHandle_VT{std::ref(handle)};
+    }
+
+    Diagnostics::STATUS Native2D::EraseEntity(EntityID id)
+    {
+        return entities.erase(id) ? Diagnostics::OK : Diagnostics::DATA_INVALID;
     }
 }
