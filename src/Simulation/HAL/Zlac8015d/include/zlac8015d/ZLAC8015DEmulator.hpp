@@ -52,7 +52,7 @@ public:
 private:
     Result WriteOne(unsigned address, std::uint16_t word);
     Result ReadOne(unsigned address, std::uint16_t& word,
-                   const std::array<Measurement, 2>& measured) const;
+                const std::array<Measurement, 2>& measured) const;
     unsigned countsPerRevolution;
     std::array<Command, 2> commands{};
     DriveState state = DriveState::Stopped;

@@ -1,4 +1,6 @@
 #include <zlac8015d/ModbusResponder.hpp>
+#include <zlac8015d/SimulatedDrive.hpp>
+#include <Simulator/SimulationInterface.hpp>
 #include <zlac8015d/ZLAC8015DDriver.hpp>
 #include <gtest/gtest.h>
 
@@ -44,5 +46,52 @@ TEST(DriverTransaction, DistinguishesDeviceRejectionSilenceAndBadAcknowledgement
         return reply;
     });
     EXPECT_EQ(wrongEcho.WriteSingle(1, 0x200d, 3).status, Status::InvalidReply);
+}
+TEST(DriverTransaction, Native2DFeedbackAdvancesOnlyOnTicks)
+{
+    using namespace Simulation;
+    std::unique_ptr<SimulationInterface> world = CreateSimulation(BackendKind::Native2D);
+    DifferentialDriveHandle& robot = world->Spawn(DifferentialDriveSpec{0.2, 0.4});
+    ZLAC8015DEmulator device{1024};
+    SimulatedDrive binding(device, robot);
+    HAL::ModbusRtuClient client([&](std::span<const std::uint8_t> frame) {
+        return RespondToRequest(device, 1, frame, binding.Measurements());
+    });
+    HAL::ZLAC8015DDriver driver(client, 1);
+    ASSERT_EQ(driver.SelectVelocityMode().status, Status::Ok);
+    ASSERT_EQ(driver.Enable().status, Status::Ok);
+    ASSERT_EQ(driver.SetWheelSpeeds(60, 60).status, Status::Ok);
+    EXPECT_EQ(driver.SetWheelSpeeds(0, 3001).status, Status::DeviceException);
+    binding.ApplyCommands();
+    world->Step(1);
+    const double circumference_m = std::numbers::pi * 0.2;
+    EXPECT_NEAR(robot.Snapshot().x_m, circumference_m, 1e-12);
+    std::array<HAL::ZLAC8015DDriver::WheelFeedback, 2> feedback{};
+    for (int read = 0; read < 2; ++read)
+    {
+        ASSERT_EQ(driver.ReadFeedback(feedback).status, Status::Ok);
+        for (const HAL::ZLAC8015DDriver::WheelFeedback& wheel : feedback)
+        {
+            EXPECT_EQ(wheel.position_counts, 1024);
+            EXPECT_EQ(wheel.velocity_rpm, 60);
+        }
+    }
+    ASSERT_EQ(driver.SetWheelSpeeds(-60, 60).status, Status::Ok);
+    binding.ApplyCommands();
+    world->Step(2);
+    EXPECT_NEAR(robot.Snapshot().x_m, circumference_m, 1e-12);
+    EXPECT_NEAR(robot.Snapshot().y_m, 0, 1e-12);
+    EXPECT_NEAR(robot.Snapshot().heading_rad, 2 * std::numbers::pi, 1e-12);
+    ASSERT_EQ(driver.ReadFeedback(feedback).status, Status::Ok);
+    EXPECT_EQ(feedback[0].position_counts, -1024);
+    EXPECT_EQ(feedback[0].velocity_rpm, -60);
+    EXPECT_EQ(feedback[1].position_counts, 3072);
+    ASSERT_EQ(driver.Stop().status, Status::Ok);
+    binding.ApplyCommands();
+    world->Step(1);
+    ASSERT_EQ(driver.ReadFeedback(feedback).status, Status::Ok);
+    EXPECT_EQ(feedback[0].velocity_rpm, 0);
+    EXPECT_EQ(feedback[1].velocity_rpm, 0);
+    EXPECT_EQ(feedback[1].position_counts, 3072);
 }
 }

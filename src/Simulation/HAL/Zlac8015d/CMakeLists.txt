@@ -2,8 +2,10 @@ cmake_minimum_required(VERSION 3.22)
 project(Zlac8015d LANGUAGES CXX)
 
 find_package(ModbusRtu REQUIRED)
+find_package(Entities REQUIRED)
 add_library(Zlac8015d src/ZLAC8015DEmulator.cpp src/ModbusResponder.cpp)
 target_link_libraries(Zlac8015d PUBLIC ModbusRtu)
+target_link_libraries(Zlac8015d PUBLIC Entities)
 target_compile_features(Zlac8015d PUBLIC cxx_std_20)
 target_include_directories(Zlac8015d PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -15,9 +17,10 @@ install(FILES Zlac8015dConfig.cmake DESTINATION lib/cmake/Zlac8015d)
 
 include(CTest)
 if(BUILD_TESTING)
+    find_package(Native2D REQUIRED)
     find_package(Zlac8015dDriver REQUIRED)
     find_package(GTest REQUIRED)
     add_executable(test_device test/test_device.cpp test/test_driver_transaction.cpp)
-    target_link_libraries(test_device PRIVATE Zlac8015d Zlac8015dDriver GTest::gtest_main)
+    target_link_libraries(test_device PRIVATE Zlac8015d Zlac8015dDriver Native2D GTest::gtest_main)
     add_test(NAME velocity_device COMMAND test_device)
 endif()

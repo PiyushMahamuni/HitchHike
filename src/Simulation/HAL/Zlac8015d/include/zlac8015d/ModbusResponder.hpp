@@ -5,7 +5,8 @@
 
 namespace HitchHike::Simulation
 {
-    // Unicast responder for the first driver transaction (function 06).
+    // Supply the tick's measurement snapshot when serving feedback reads.
     HAL::Frame RespondToRequest(ZLAC8015DEmulator& device, std::uint8_t unit,
-                                std::span<const std::uint8_t> request);
+                                std::span<const std::uint8_t> request,
+                                const std::array<ZLAC8015DEmulator::Measurement, 2>& measured = {});
 }
