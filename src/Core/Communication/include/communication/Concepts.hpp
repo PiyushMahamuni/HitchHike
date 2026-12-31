@@ -33,47 +33,42 @@ using ResponderCallback = std::function<ResponseT(const RequestT &)>;
 // No compile-time Communicatable concept — rclcpp enforces this at the call site.
 
 template<typename T>
-concept Publisher =
-    requires(T pub)
-        {
-        typename T::MessageType;
+concept Publisher = requires(T pub)
+{
+    typename T::MessageType;
     {pub.Publish(std::declval<const typename T::MessageType &>())}->std::same_as<STATUS>;
 };
 
 template<typename T>
-concept Subscriber =
-    requires(T subscriber, Callback<typename T::MessageType> callback)
-        {
-        typename T::MessageType;
-                &T::Setup;
+concept Subscriber = requires(T subscriber, Callback<typename T::MessageType> callback)
+{
+    typename T::MessageType;
+    &T::Setup;
     {subscriber.StartHandler(callback)}->std::same_as<STATUS>;
 };
 
 template<typename T>
-concept ServiceInterface =
-    requires
+concept ServiceInterface = requires
 {
     typename T::Request;
     typename T::Response;
 };
 
 template<typename T>
-concept Service =
-    requires(T service, const typename T::ServiceType::Request & req)
-        {
-        typename T::ServiceType;
-        requires ServiceInterface<typename T::ServiceType>;
+concept Service = requires(T service, const typename T::ServiceType::Request & req)
+{
+    typename T::ServiceType;
+    requires ServiceInterface<typename T::ServiceType>;
     {service.Respond(req)}->std::same_as<typename T::ServiceType::Response>;
 };
 
 template<typename T>
-concept Client =
-    requires(T client,
+concept Client = requires(T client,
         const typename T::ServiceType::Request & req,
         std::chrono::nanoseconds timeout)
-        {
-        typename T::ServiceType;
-        requires ServiceInterface<typename T::ServiceType>;
+{
+    typename T::ServiceType;
+    requires ServiceInterface<typename T::ServiceType>;
     {client.WaitForService(timeout)}->std::same_as<bool>;
     {client.Request(req, timeout)}->std::same_as<std::optional<typename T::ServiceType::Response>>;
     {client.AsyncRequest(req, timeout)}->std::same_as<RequestHandle<typename T::ServiceType::Response>>;

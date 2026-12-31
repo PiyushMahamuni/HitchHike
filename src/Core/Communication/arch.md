@@ -305,7 +305,7 @@ The shared state (mutex + refcount) lives in an anonymous namespace in
 ### AsyncRequest
 
 `AsyncRequest(req, timeout)` returns a move-only `RequestHandle<Response>`.
-`Poll()` returns a non-consuming snapshot of `Request::Result<Response>`.
+`Poll()` returns a non-consuming snapshot of `Request::Result_VT<Response>`.
 The initial state is `Pending`. Exactly one terminal state wins.
 
 - `Completed<Response>` carries the service response, including application errors.
@@ -314,9 +314,12 @@ The initial state is `Pending`. Exactly one terminal state wins.
   A nonpositive timeout expires immediately without sending.
 - `Cancelled` means the caller cancelled, the client was deleted or the app logged out.
 
-Each operation tracks its ROS request ID. The executor runs the response
-callback and wall timer. Polling also checks the deadline if the executor is
-busy. Terminal transitions release the timer and pending ROS registration.
+The transport-neutral `RequestHandle<Response>::Operation` owns the result,
+request ID, stop registration, deadline, and timer lifetime. Both polling and
+response handling check the deadline if the executor is busy. A terminal
+transition releases the timer and invokes the adapter's `OnFinish` hook once,
+under the operation lock. The ROS adapter schedules its timer on the node
+executor and uses the hook to remove the pending request if it was submitted.
 `Cancel()` returns `OK` only when it transitions a pending request. Dropping
 a handle cancels pending work locally. The server may still process the request.
 Keep the handle to read the result after client deletion or logout.
