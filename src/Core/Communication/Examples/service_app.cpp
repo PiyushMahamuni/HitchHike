@@ -1,17 +1,12 @@
 #include <communication/Communicator.hpp>
 #include <std_srvs/srv/trigger.hpp>
 #include <diagnostics/Status.hpp>
-#include <atomic>
 #include <chrono>
-#include <csignal>
 #include <thread>
 
 using namespace HitchHike::Communication;
 using namespace HitchHike::Diagnostics;
 using CommunicationBackend = RosCommunicatorApp;
-
-static std::atomic<bool> sRunning{true};
-static void onSignal(int) {sRunning = false;}
 
 static std_srvs::srv::Trigger::Response onTrigger(const std_srvs::srv::Trigger::Request &)
 {
@@ -24,9 +19,6 @@ static std_srvs::srv::Trigger::Response onTrigger(const std_srvs::srv::Trigger::
 
 int main(int argc, char ** argv)
 {
-    std::signal(SIGINT, onSignal);
-    std::signal(SIGTERM, onSignal);
-
     Communicator comm;
 
     if (comm.InstallCommunicatorApp<CommunicationBackend>("ros") != OK) {return -1;}
@@ -38,7 +30,7 @@ int main(int argc, char ** argv)
     app->Login("service");
     app->CreateService<std_srvs::srv::Trigger>("/trigger", onTrigger);
 
-    while (sRunning) {
+    while (comm.IsRunning()) {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 

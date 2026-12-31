@@ -31,7 +31,7 @@ int main(int argc, char ** argv)
 
     std_srvs::srv::Trigger::Request req;
     auto handle = client->AsyncRequest(req, std::chrono::seconds(15));
-    while (rclcpp::ok())
+    while (comm.IsRunning())
     {
         auto result = handle.Poll();
         if (auto * done = std::get_if<Request::Completed<std_srvs::srv::Trigger::Response>>(&result))

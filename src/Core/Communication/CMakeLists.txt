@@ -58,8 +58,9 @@ if(BUILD_TESTING)
     ament_add_gtest(test_concepts test/test_concepts.cpp)
     ament_add_gtest(test_ros_communicator_app test/test_ros_communicator_app.cpp)
     ament_add_gtest(test_communicator test/test_communicator.cpp)
+    ament_add_gtest(test_shutdown_signals test/test_shutdown_signals.cpp)
 
-    foreach(test_target test_concepts test_ros_communicator_app test_communicator)
+    foreach(test_target test_concepts test_ros_communicator_app test_communicator test_shutdown_signals)
         target_include_directories(${test_target} PRIVATE include/)
         ament_target_dependencies(${test_target}
             rclcpp

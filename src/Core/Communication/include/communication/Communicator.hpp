@@ -38,6 +38,8 @@ using StreamerApp_VT = std::variant<
 class Communicator
 {
 public:
+    bool IsRunning() const noexcept;
+
     template<typename M>
     requires MessengerApp<M>
     STATUS InstallMessengerApp(const std::string & name)
@@ -98,6 +100,16 @@ public:
     }
 
 private:
+    // Declared first so the handlers remain installed through app teardown.
+    class SignalRegistration
+    {
+    public:
+        SignalRegistration();
+        SignalRegistration(const SignalRegistration &) : SignalRegistration() {}
+        SignalRegistration & operator=(const SignalRegistration &) = default;
+        ~SignalRegistration();
+    } signals;
+
     std::unordered_map<std::string, MessengerApp_VT> messengers;
     std::unordered_map<std::string, CommunicatorApp_VT> communicators;
     std::unordered_map<std::string, FullCommunicatorApp_VT> fullCommunicators;

@@ -358,3 +358,12 @@ thread rather than performing it in a callback. Logout cancels the executor
 and joins it before clearing channels, so an in-progress callback must be able
 to finish without waiting for the owner. Destroy the app on its owner thread,
 not inside a callback; stop external users before destroying their app.
+
+### Process shutdown
+
+Communicator owns SIGINT and SIGTERM until Manager becomes the root object.
+Both signals request a cooperative stop: example loops check
+`comm.IsRunning()`, then leave scope so apps can stop their executors before
+releasing ROS. Signals do not interrupt an in-flight synchronous request or
+service handler. Live communicators share one stop flag; the last one restores
+the previous signal handlers. The ROS adapter does not install its own handlers.

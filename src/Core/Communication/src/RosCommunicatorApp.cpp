@@ -23,7 +23,7 @@ namespace HitchHike::Communication
         std::lock_guard<std::mutex> lock(gRclcppMtx);
         if (gRclcppRefCount == 0)
         {
-            rclcpp::init(argc, argv);
+            rclcpp::init(argc, argv, rclcpp::InitOptions{}, rclcpp::SignalHandlerOptions::None);
         }
         ++gRclcppRefCount;
     }

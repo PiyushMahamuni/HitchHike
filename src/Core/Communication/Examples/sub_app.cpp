@@ -1,23 +1,15 @@
 #include <communication/Communicator.hpp>
 #include <std_msgs/msg/string.hpp>
 #include <rclcpp/logging.hpp>
-#include <atomic>
 #include <chrono>
-#include <csignal>
 #include <thread>
 
 using namespace HitchHike::Communication;
 using namespace HitchHike::Diagnostics;
 using CommunicationBackend = RosCommunicatorApp;
 
-static std::atomic<bool> sRunning{true};
-static void onSignal(int) {sRunning = false;}
-
 int main(int argc, char ** argv)
 {
-    std::signal(SIGINT, onSignal);
-    std::signal(SIGTERM, onSignal);
-
     Communicator comm;
     comm.InstallCommunicatorApp<CommunicationBackend>("ros");
 
@@ -31,7 +23,7 @@ int main(int argc, char ** argv)
         };
     app->CreateSubscriber<std_msgs::msg::String>("/HitchHike/test/chatter", cb);
 
-    while (sRunning) {
+    while (comm.IsRunning()) {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 
