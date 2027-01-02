@@ -1,0 +1,5 @@
+# One complete Modbus RTU frame, including the CRC.
+uint8[<=256] request_frame
+---
+# Empty when the simulated device does not respond.
+uint8[<=256] response_frame

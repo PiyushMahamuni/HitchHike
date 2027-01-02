@@ -36,6 +36,7 @@ ament_target_dependencies(${PROJECT_NAME}
 install(
     TARGETS
         ${PROJECT_NAME}
+    EXPORT CommunicationTargets
     DESTINATION
         lib/${PROJECT_NAME}
 )
@@ -72,7 +73,9 @@ if(BUILD_TESTING)
     endforeach()
 endif()
 
-# Export the runtime dependencies for the generated messages.
-# ament_export_dependencies(rosidl_default_runtime)
+install(DIRECTORY include/ DESTINATION include)
+ament_export_include_directories(include)
+ament_export_targets(CommunicationTargets)
+ament_export_dependencies(rclcpp Diagnostics std_msgs std_srvs)
 
 ament_package()

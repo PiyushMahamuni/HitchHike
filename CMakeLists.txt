@@ -53,6 +53,7 @@ hitchhike_package(Zlac8015d Simulation/HAL/Zlac8015d TESTS DEPENDS ModbusRtu Ent
 hitchhike_package(Storage Core/Storage TESTS)
 hitchhike_package(Communication Core/Communication TESTS DEPENDS Diagnostics)
 hitchhike_package(MotorInterfaces Core/Interfaces/HAL/MotorInterfaces)
+hitchhike_package(SimulationDemo Simulation/Demo DEPENDS Communication MotorInterfaces Simulator Zlac8015d Zlac8015dDriver)
 hitchhike_package(NavigatorInterfaces Core/Interfaces/Controllers/NavigatorInterfaces)
 hitchhike_package(LocalizerInterfaces Core/Interfaces/Controllers/LocalizerInterfaces)
 hitchhike_package(Localizer Core/Controllers/Localizer DEPENDS Diagnostics LocalizerInterfaces)

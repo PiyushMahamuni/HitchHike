@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<package format="3">
+    <name>simulation_demo</name>
+    <version>0.0.0</version>
+    <description>Cross-process Modbus RTU simulation demo.</description>
+    <maintainer email="piyushmahamuni@hotmail.com">Piyush Mahamuni</maintainer>
+    <license>Apache-2.0</license>
+    <buildtool_depend>ament_cmake</buildtool_depend>
+    <depend>Communication</depend>
+    <depend>motor_interfaces</depend>
+    <export><build_type>ament_cmake</build_type></export>
+</package>
