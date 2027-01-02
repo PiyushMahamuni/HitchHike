@@ -1,3 +1,4 @@
+#include "DriveConfig.hpp"
 #include <zlac8015d/ZLAC8015DDriver.hpp>
 #include <communication/Communicator.hpp>
 #include <chrono>
@@ -70,11 +71,12 @@ int main(int argc, char** argv)
 {
     using namespace HitchHike::HAL;
     using namespace HitchHike::Communication;
+    using namespace HitchHike::Simulation::Demo;
     Communicator comm;
     try
     {
-        ModbusRtuClient rtu{ModbusInterface{ModbusInterfaceRosSimulation{comm, argc, argv, 1}}};
-        const ZLAC8015DDriver driver(rtu, 1);
+        ModbusRtuClient rtu{ModbusInterface{ModbusInterfaceRosSimulation{comm, argc, argv, SerialBus}}};
+        const ZLAC8015DDriver driver(rtu, ModbusUnit);
         return RunDemo(driver) ? 0 : 1;
     }
     catch (const std::exception& error)

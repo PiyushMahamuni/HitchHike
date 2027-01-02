@@ -20,6 +20,8 @@ namespace HitchHike::HAL
     class ModbusInterfaceRosSimulation
     {
     public:
+        inline static constexpr char BridgeAppName[] = "HAL_Simulation_Bridge";
+
         // The Communicator owns the bridge app and must outlive the transport.
         ModbusInterfaceRosSimulation(Communication::Communicator& comm, int argc, char** argv, unsigned bus);
         static void Serve(Communication::Communicator& comm, int argc, char** argv, unsigned bus,

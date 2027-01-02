@@ -7,6 +7,8 @@
     <license>Apache-2.0</license>
     <buildtool_depend>ament_cmake</buildtool_depend>
     <depend>Communication</depend>
+    <depend>geometry_msgs</depend>
     <depend>motor_interfaces</depend>
+    <depend>simulation_interfaces</depend>
     <export><build_type>ament_cmake</build_type></export>
 </package>

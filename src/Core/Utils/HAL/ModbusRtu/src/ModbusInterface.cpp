@@ -15,7 +15,7 @@ namespace HitchHike::HAL
         using Diagnostics::OK;
         using ExchangeRtu = motor_interfaces::srv::ExchangeRtu;
         using namespace std::chrono_literals;
-        constexpr char BridgeName[] = "HAL_Simulation_Bridge";
+        using Bridge = ModbusInterfaceRosSimulation;
 
         std::string ServiceName(unsigned bus)
         {
@@ -26,14 +26,14 @@ namespace HitchHike::HAL
         void InstallBridge(Communicator& comm, int argc, char** argv, const char* nodeName,
                            Configure configure)
         {
-            if (comm.GetCommunicatorApp<RosCommunicatorApp>(BridgeName) ||
-                comm.InstallCommunicatorApp<RosCommunicatorApp>(BridgeName) != OK)
+            if (comm.GetCommunicatorApp<RosCommunicatorApp>(Bridge::BridgeAppName) ||
+                comm.InstallCommunicatorApp<RosCommunicatorApp>(Bridge::BridgeAppName) != OK)
             {
                 throw std::runtime_error("Could not install HAL_Simulation_Bridge");
             }
             try
             {
-                RosCommunicatorApp* app = comm.GetCommunicatorApp<RosCommunicatorApp>(BridgeName);
+                RosCommunicatorApp* app = comm.GetCommunicatorApp<RosCommunicatorApp>(Bridge::BridgeAppName);
                 if (!app || app->Setup(argc, argv) != OK || app->Login(nodeName) != OK)
                 {
                     throw std::runtime_error("Could not start HAL_Simulation_Bridge");
@@ -42,7 +42,7 @@ namespace HitchHike::HAL
             }
             catch (...)
             {
-                comm.UninstallApp(BridgeName);
+                comm.UninstallApp(Bridge::BridgeAppName);
                 throw;
             }
         }
