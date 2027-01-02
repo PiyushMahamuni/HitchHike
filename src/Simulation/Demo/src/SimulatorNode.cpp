@@ -1,11 +1,11 @@
 #include <Simulator/Native2D.hpp>
 #include <zlac8015d/ModbusResponder.hpp>
 #include <zlac8015d/SimulatedDrive.hpp>
-#include <motor_interfaces/srv/exchange_rtu.hpp>
 #include <communication/Communicator.hpp>
 #include <chrono>
 #include <iostream>
 #include <mutex>
+#include <stdexcept>
 #include <thread>
 
 int main(int argc, char** argv)
@@ -13,7 +13,6 @@ int main(int argc, char** argv)
     using namespace HitchHike;
     using namespace HitchHike::Simulation;
     using namespace HitchHike::Communication;
-    using ExchangeRtu = motor_interfaces::srv::ExchangeRtu;
     using namespace std::chrono_literals;
     constexpr std::uint8_t unit = 1;
     constexpr unsigned encoderCountsPerRevolution = 1024;
@@ -34,23 +33,17 @@ int main(int argc, char** argv)
     // The Communicator executor and the simulation loop share device state.
     std::mutex simulationMutex;
     Communicator comm;
-    if (comm.InstallCommunicatorApp<RosCommunicatorApp>("ros") != Diagnostics::OK)
+    try
     {
-        return 1;
-    }
-    RosCommunicatorApp* app = comm.GetCommunicatorApp<RosCommunicatorApp>("ros");
-    if (!app || app->Setup(argc, argv) != Diagnostics::OK ||
-        app->Login("native2d_simulator") != Diagnostics::OK ||
-        app->CreateService<ExchangeRtu>("exchange_rtu", [&](const ExchangeRtu::Request& request)
+        HAL::ModbusInterfaceRosSimulation::Serve(comm, argc, argv, 1, [&](std::span<const std::uint8_t> frame)
         {
             const std::lock_guard<std::mutex> lock(simulationMutex);
-            const HAL::Frame reply = RespondToRequest(device, unit, request.request_frame, binding.Measurements());
-            ExchangeRtu::Response response;
-            response.response_frame.assign(reply.begin(), reply.end());
-            return response;
-        }) != Diagnostics::OK)
+            return RespondToRequest(device, unit, frame, binding.Measurements());
+        });
+    }
+    catch (const std::exception& error)
     {
-        std::cerr << "Could not start the simulated RTU service\n";
+        std::cerr << error.what() << '\n';
         return 1;
     }
     using Clock = std::chrono::steady_clock;

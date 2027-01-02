@@ -13,10 +13,10 @@ TEST(DriverTransaction, SelectsVelocityModeUsingManualFrame)
 {
     Simulation::ZLAC8015DEmulator device{1024};
     HAL::Frame expected{1, 6, 0x20, 0x0d, 0, 3, 0x53, 0xc8};
-    HAL::ModbusRtuClient client([&](auto request) {
+    HAL::ModbusRtuClient client{HAL::ModbusInterface{HAL::ModbusInterfaceInMemory{[&](auto request) {
         EXPECT_EQ(HAL::Frame(request.begin(), request.end()), expected);
         return Simulation::RespondToRequest(device, 1, request);
-    });
+    }}}};
     HAL::ZLAC8015DDriver driver(client, 1);
     auto corrupt = expected;
     corrupt.back() ^= 1;
@@ -33,20 +33,21 @@ TEST(DriverTransaction, SelectsVelocityModeUsingManualFrame)
 TEST(DriverTransaction, DistinguishesDeviceRejectionSilenceAndBadAcknowledgement)
 {
     Simulation::ZLAC8015DEmulator device{1024};
-    HAL::ModbusRtuClient client([&](auto request) {
+    HAL::ModbusRtuClient client{HAL::ModbusInterface{HAL::ModbusInterfaceInMemory{[&](auto request) {
         return Simulation::RespondToRequest(device, 1, request);
-    });
+    }}}};
     auto result = client.WriteSingle(1, 0xffff, 1);
     EXPECT_EQ(result.status, Status::DeviceException);
     EXPECT_EQ(result.exceptionCode, 2);
     EXPECT_EQ(client.WriteSingle(2, 0x200d, 3).status, Status::NoReply);
-    HAL::ModbusRtuClient wrongEcho([](auto) {
+    HAL::ModbusRtuClient wrongEcho{HAL::ModbusInterface{HAL::ModbusInterfaceInMemory{[](auto) {
         HAL::Frame reply{1, 6, 0x20, 0x0e, 0, 3};
         HAL::AppendCrc(reply);
         return reply;
-    });
+    }}}};
     EXPECT_EQ(wrongEcho.WriteSingle(1, 0x200d, 3).status, Status::InvalidReply);
 }
+
 TEST(DriverTransaction, Native2DFeedbackAdvancesOnlyOnTicks)
 {
     using namespace Simulation;
@@ -79,9 +80,9 @@ TEST(DriverTransaction, Native2DFeedbackAdvancesOnlyOnTicks)
     EXPECT_EQ(world.Step(-1), Diagnostics::DATA_INVALID);
     ZLAC8015DEmulator device{1024};
     SimulatedDrive binding(device, robot);
-    HAL::ModbusRtuClient client([&](std::span<const std::uint8_t> frame) {
+    HAL::ModbusRtuClient client{HAL::ModbusInterface{HAL::ModbusInterfaceInMemory{[&](std::span<const std::uint8_t> frame) {
         return RespondToRequest(device, 1, frame, binding.Measurements());
-    });
+    }}}};
     HAL::ZLAC8015DDriver driver(client, 1);
     ASSERT_EQ(driver.SelectVelocityMode().status, Status::Ok);
     ASSERT_EQ(driver.Enable().status, Status::Ok);

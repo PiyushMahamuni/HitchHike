@@ -13,6 +13,7 @@ place, and stops, printing wheel RPM and encoder counts from RTU feedback.
 The driver exits nonzero if an exchange or speed check fails. Stop the
 simulator with Ctrl+C.
 
-Both processes use HitchHike's Communicator for service requests and replies.
-Its ROS backend carries complete RTU frames, including CRCs. It does not model
+Both processes use the Modbus ROS simulation backend, which installs the
+Communicator app `HAL_Simulation_Bridge`. Bus 1 uses the service
+`/HAL/Serial1/exchange_rtu` to carry complete RTU frames, including CRCs. It does not model
 serial line timing. The demo is headless and does not use physical hardware.

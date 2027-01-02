@@ -1,15 +1,14 @@
 #include <zlac8015d/ZLAC8015DDriver.hpp>
-#include <motor_interfaces/srv/exchange_rtu.hpp>
 #include <communication/Communicator.hpp>
 #include <chrono>
 #include <iostream>
+#include <stdexcept>
 #include <thread>
 
 namespace
 {
     using namespace HitchHike::HAL;
     using namespace std::chrono_literals;
-    using ExchangeRtu = motor_interfaces::srv::ExchangeRtu;
 
     bool RunDemo(const ZLAC8015DDriver& driver)
     {
@@ -71,36 +70,16 @@ int main(int argc, char** argv)
 {
     using namespace HitchHike::HAL;
     using namespace HitchHike::Communication;
-    using HitchHike::Diagnostics::OK;
     Communicator comm;
-    if (comm.InstallCommunicatorApp<RosCommunicatorApp>("ros") != OK)
+    try
     {
+        ModbusRtuClient rtu{ModbusInterface{ModbusInterfaceRosSimulation{comm, argc, argv, 1}}};
+        const ZLAC8015DDriver driver(rtu, 1);
+        return RunDemo(driver) ? 0 : 1;
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << error.what() << '\n';
         return 1;
     }
-    RosCommunicatorApp* app = comm.GetCommunicatorApp<RosCommunicatorApp>("ros");
-    if (!app || app->Setup(argc, argv) != OK || app->Login("zlac8015d_driver_demo") != OK ||
-        app->CreateClient<ExchangeRtu>("exchange_rtu") != OK)
-    {
-        std::cerr << "Could not initialize the RTU client\n";
-        return 1;
-    }
-    const auto client = app->GetClient<ExchangeRtu>("exchange_rtu");
-    if (!client || !client->WaitForService(5s))
-    {
-        std::cerr << "RTU service unavailable; start simulator_node first\n";
-        return 1;
-    }
-    ModbusRtuClient rtu([&](std::span<const std::uint8_t> frame) -> Frame
-    {
-        ExchangeRtu::Request request;
-        request.request_frame.assign(frame.begin(), frame.end());
-        const auto response = client->Request(request, 1s);
-        if (!response)
-        {
-            return {};
-        }
-        return {response->response_frame.begin(), response->response_frame.end()};
-    });
-    const ZLAC8015DDriver driver(rtu, 1);
-    return RunDemo(driver) ? 0 : 1;
 }

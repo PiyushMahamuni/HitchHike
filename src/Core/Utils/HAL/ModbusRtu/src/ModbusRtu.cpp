@@ -66,7 +66,7 @@ namespace HitchHike::HAL
     {
         Frame request = RangeRequest(unit, ModbusFunction::ReadHoldingRegisters, address, words.size(), 125);
         AppendCrc(request);
-        const Frame reply = exchange(request);
+        const Frame reply = interface.Exchange(request);
         const Result result = ValidateResponse(reply, request);
         if (result.status != Status::Ok)
         {
@@ -95,7 +95,7 @@ namespace HitchHike::HAL
             AppendWord(request, word);
         }
         AppendCrc(request);
-        const Frame reply = exchange(request);
+        const Frame reply = interface.Exchange(request);
         const Result result = ValidateResponse(reply, request);
         if (result.status == Status::Ok && reply != expected)
         {
@@ -116,13 +116,9 @@ namespace HitchHike::HAL
         return frame.size() >= 4 && Crc(frame) == 0;
     }
 
-    ModbusRtuClient::ModbusRtuClient(Exchange exchange)
-        : exchange(std::move(exchange))
+    ModbusRtuClient::ModbusRtuClient(ModbusInterface interface)
+        : interface(std::move(interface))
     {
-        if (!this->exchange)
-        {
-            throw std::invalid_argument("Missing RTU transport");
-        }
     }
 
     ModbusRtuClient::Result ModbusRtuClient::WriteSingle(
@@ -138,7 +134,7 @@ namespace HitchHike::HAL
                                     static_cast<std::uint8_t>(value)};
 
         AppendCrc(request);
-        Frame reply = exchange(request);
+        Frame reply = interface.Exchange(request);
         if (reply.empty())
         {
             return {Status::NoReply};
