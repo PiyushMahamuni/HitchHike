@@ -49,6 +49,8 @@ Client<T>        T::ServiceType — the service type this client handles
                  T::Request(const ServiceType::Request&, nanoseconds)
                      -> optional<ServiceType::Response>
                  T::AsyncRequest(req, timeout) -> RequestHandle<ServiceType::Response>
+                 T::AsyncRequest(req, timeout, callback, callbackOnTimeout)
+                     -> RequestHandle<ServiceType::Response>
 
 Service<T>       T::ServiceType
                  T::Respond(const ServiceType::Request&) -> ServiceType::Response
@@ -305,7 +307,12 @@ The shared state (mutex + refcount) lives in an anonymous namespace in
 ### AsyncRequest
 
 `AsyncRequest(req, timeout)` returns a move-only `RequestHandle<Response>`.
-`Poll()` returns a non-consuming snapshot of `Request::Result_VT<Response>`.
+`Poll()` returns a non-consuming snapshot of `Request::Result<Response>`. Query it with
+`IsPending()`, `IsCompleted()`, `IsTimedOut()`, `IsFailed()`, or `IsCancelled()`.
+A saved snapshot never changes. In a wait loop, check `handle.IsPending()`
+or call `Poll()` again on each iteration to observe cancellation or completion.
+`GetResponse()` returns a pointer into a completed snapshot (otherwise null);
+`GetFailureReason()` returns a status only for a failed snapshot.
 The initial state is `Pending`. Exactly one terminal state wins.
 
 - `Completed<Response>` carries the service response, including application errors.
@@ -323,6 +330,20 @@ executor and uses the hook to remove the pending request if it was submitted.
 `Cancel()` returns `OK` only when it transitions a pending request. Dropping
 a handle cancels pending work locally. The server may still process the request.
 Keep the handle to read the result after client deletion or logout.
+
+The four-argument overload has the same handle and cancellation semantics.
+It calls `callback(const Response &)` on completion, including service-level
+errors, or `callbackOnTimeout()` on timeout. Neither runs for failure or
+cancellation; either callback can be empty. The response reference is valid
+during the callback only. Keep the handle alive while the request is pending.
+Notifications run once, outside the operation lock, on whichever thread commits
+the result (including inline on immediate timeout or when a handle call detects
+expiry). Polling may observe the result before the callback finishes. Callback
+exceptions are contained and do not change the result.
+
+Run `ros2 run Communication async_callback_client_app` to see the timeout
+callback and main-thread polling. Run it with `ros2 run Communication service_app`
+already running in another terminal to see the response callback instead.
 
 ---
 

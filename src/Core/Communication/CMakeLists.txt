@@ -43,7 +43,7 @@ install(
 # -------------------------------------------------------------------
 # Standalone communication examples
 # -------------------------------------------------------------------
-foreach(app pub_app sub_app client_app async_client_app service_app)
+foreach(app pub_app sub_app client_app async_client_app async_callback_client_app service_app)
     add_executable(${app} Examples/${app}.cpp)
     target_include_directories(${app} PRIVATE include/)
     ament_target_dependencies(${app} rclcpp std_msgs std_srvs Diagnostics)

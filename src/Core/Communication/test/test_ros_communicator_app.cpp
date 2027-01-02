@@ -272,22 +272,30 @@ TEST_F(RosCommunicatorAppTest, AsyncCompletionPreservesApplicationFailure)
     ASSERT_EQ(gApp->CreateClient<Trigger>("/async_result"), OK);
     auto client = gApp->GetClient<Trigger>("/async_result");
     ASSERT_TRUE(client->WaitForService(2s));
-    auto request = client->AsyncRequest(Trigger::Request{}, 2s);
+    int responses = 0;
+    auto request = client->AsyncRequest(Trigger::Request{}, 2s,
+        [&](const Trigger::Response & response) {
+            ++responses;
+            EXPECT_FALSE(response.success);
+            EXPECT_EQ(response.message, "rejected");
+        },
+        [] {ADD_FAILURE() << "Unexpected timeout";});
     const auto limit = std::chrono::steady_clock::now() + 3s;
-    while (std::holds_alternative<Request::Pending>(request.Poll()) &&
+    while (request.Poll().IsPending() &&
         std::chrono::steady_clock::now() < limit)
     {
         std::this_thread::sleep_for(5ms);
     }
     EXPECT_EQ(request.Cancel(), ERROR);
     ASSERT_EQ(gApp->Logout(), OK);
+    EXPECT_EQ(responses, 1);
     for (int i = 0; i < 2; ++i)
     {
         auto result = request.Poll();
-        auto * done = std::get_if<Request::Completed<Trigger::Response>>(&result);
+        const Trigger::Response * done = result.GetResponse();
         ASSERT_NE(done, nullptr);
-        EXPECT_FALSE(done->response.success);
-        EXPECT_EQ(done->response.message, "rejected");
+        EXPECT_FALSE(done->success);
+        EXPECT_EQ(done->message, "rejected");
     }
 }
 
@@ -295,20 +303,22 @@ TEST_F(RosCommunicatorAppTest, AsyncCancellationIsPerRequestAndPerClient)
 {
     ASSERT_EQ(gApp->CreateClient<Trigger>("/async_missing"), OK);
     auto client = gApp->GetClient<Trigger>("/async_missing");
-    auto first = client->AsyncRequest(Trigger::Request{}, 30s);
+    auto first = client->AsyncRequest(Trigger::Request{}, 30s,
+        [](const Trigger::Response &) {ADD_FAILURE() << "Unexpected response";},
+        [] {ADD_FAILURE() << "Unexpected timeout";});
     auto second = client->AsyncRequest(Trigger::Request{}, 30s);
     EXPECT_EQ(first.Cancel(), OK);
     EXPECT_EQ(first.Cancel(), ERROR);
-    EXPECT_TRUE(std::holds_alternative<Request::Cancelled>(first.Poll()));
-    EXPECT_TRUE(std::holds_alternative<Request::Pending>(second.Poll()));
+    EXPECT_TRUE(first.Poll().IsCancelled());
+    EXPECT_TRUE(second.Poll().IsPending());
     ASSERT_EQ(gApp->DeleteClient("/async_missing"), OK);
-    EXPECT_TRUE(std::holds_alternative<Request::Cancelled>(second.Poll()));
-    EXPECT_TRUE(std::holds_alternative<Request::Cancelled>(client->AsyncRequest(Trigger::Request{}, 30s).Poll()));
+    EXPECT_TRUE(second.Poll().IsCancelled());
+    EXPECT_TRUE(client->AsyncRequest(Trigger::Request{}, 30s).Poll().IsCancelled());
 
     ASSERT_EQ(gApp->CreateClient<Trigger>("/async_missing"), OK);
     auto third = gApp->GetClient<Trigger>("/async_missing")->AsyncRequest(Trigger::Request{}, 30s);
     ASSERT_EQ(gApp->Logout(), OK);
-    EXPECT_TRUE(std::holds_alternative<Request::Cancelled>(third.Poll()));
+    EXPECT_TRUE(third.Poll().IsCancelled());
 }
 
 TEST_F(RosCommunicatorAppTest, AsyncCleanupWithoutPolling)
@@ -318,17 +328,24 @@ TEST_F(RosCommunicatorAppTest, AsyncCleanupWithoutPolling)
     HitchHike::Communication::RosClient<Trigger> client(raw, node, {});
     {
         auto abandoned = client.AsyncRequest(Trigger::Request{}, 30s);
-        ASSERT_TRUE(std::holds_alternative<Request::Pending>(abandoned.Poll()));
+        ASSERT_TRUE(abandoned.Poll().IsPending());
     }
     EXPECT_EQ(raw->prune_pending_requests(), 0u);
 
-    auto request = client.AsyncRequest(Trigger::Request{}, 10ms);
+    int timeouts = 0;
+    auto request = client.AsyncRequest(Trigger::Request{}, 10ms,
+        [](const Trigger::Response &) {ADD_FAILURE() << "Unexpected response";},
+        [&] {++timeouts;});
     std::this_thread::sleep_for(30ms);
     rclcpp::spin_some(node);
+    EXPECT_EQ(timeouts, 1);
     EXPECT_EQ(raw->prune_pending_requests(), 0u);
-    EXPECT_TRUE(std::holds_alternative<Request::TimedOut>(request.Poll()));
+    EXPECT_TRUE(request.Poll().IsTimedOut());
     EXPECT_EQ(request.Cancel(), ERROR);
-    EXPECT_TRUE(std::holds_alternative<Request::TimedOut>(client.AsyncRequest(Trigger::Request{}, 0ms).Poll()));
+    EXPECT_EQ(timeouts, 1);
+    auto immediate = client.AsyncRequest(Trigger::Request{}, 0ms, {}, [&] {++timeouts;});
+    EXPECT_TRUE(immediate.IsTimedOut());
+    EXPECT_EQ(timeouts, 2);
 }
 
 // ─── Service roundtrip ────────────────────────────────────────────────────────

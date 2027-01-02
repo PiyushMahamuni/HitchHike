@@ -50,6 +50,14 @@ struct ClientMissingAsync
     // No AsyncRequest
 };
 
+struct PollOnlyClient : ProxyClient
+{
+    RequestHandle<ServiceType::Response> AsyncRequest(
+        const ServiceType::Request &, std::chrono::nanoseconds);
+};
+
+static_assert(!Client<PollOnlyClient>);
+
 // ─── Bad MessengerApp / CommunicatorApp types ──────────────────────────────────
 
 struct PartialMessenger

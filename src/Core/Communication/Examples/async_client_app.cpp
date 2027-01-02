@@ -38,19 +38,20 @@ int main(int argc, char ** argv)
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
 
-    auto result = handle.Poll();
-    if (auto * done = std::get_if<Request::Completed<std_srvs::srv::Trigger::Response>>(&result))
+    const Request::Result<std_srvs::srv::Trigger::Response> result = handle.Poll();
+    if (const std_srvs::srv::Trigger::Response * response = result.GetResponse())
     {
-        std::cout << "success: " << done->response.success
-                  << ", message: " << done->response.message << '\n';
+        std::cout << "success: " << response->success
+                  << ", message: " << response->message << '\n';
         return 0;
+    }
+    if (result.IsCancelled())
+    {
+        std::cerr << "Request cancelled\n";
     }
     else
     {
-        std::cerr << (std::holds_alternative<Request::TimedOut>(result) ?
-            "Request timed out\n" : "Request failed or cancelled\n");
-        return -1;
+        std::cerr << (result.IsTimedOut() ? "Request timed out\n" : "Request failed\n");
     }
-
     return -1;
 }

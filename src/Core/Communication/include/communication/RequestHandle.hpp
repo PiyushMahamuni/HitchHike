@@ -15,6 +15,11 @@
 
 namespace HitchHike::Communication
 {
+template<typename T>
+using ResponseCallback = std::function<void(const T &)>;
+
+using TimeoutCallback = std::function<void()>;
+
 namespace Request
 {
     struct Pending {};
@@ -34,7 +39,40 @@ namespace Request
 
     template<typename T>
     using Result_VT = std::variant<Pending, Completed<T>, TimedOut, Failed, Cancelled>;
+
+    template<typename T>
+    class Result
+    {
+    public:
+        explicit Result(Result_VT<T> state = Pending{}) : state(std::move(state)) {}
+
+        bool IsPending() const noexcept {return std::holds_alternative<Pending>(state);}
+        bool IsCompleted() const noexcept {return std::holds_alternative<Completed<T>>(state);}
+        bool IsTimedOut() const noexcept {return std::holds_alternative<TimedOut>(state);}
+        bool IsFailed() const noexcept {return std::holds_alternative<Failed>(state);}
+        bool IsCancelled() const noexcept {return std::holds_alternative<Cancelled>(state);}
+
+        const T * GetResponse() const & noexcept
+        {
+            const Completed<T> * completed = std::get_if<Completed<T>>(&state);
+            return completed ? &completed->response : nullptr;
+        }
+        const T * GetResponse() const && = delete;
+
+        std::optional<Diagnostics::STATUS> GetFailureReason() const noexcept
+        {
+            if (const Failed * failed = std::get_if<Failed>(&state))
+            {
+                return failed->reason;
+            }
+            return std::nullopt;
+        }
+
+    private:
+        Result_VT<T> state;
+    };
 } // namespace Request
+
 
 template<typename T>
 class RequestHandle
@@ -45,16 +83,16 @@ public:
     public:
         virtual ~Operation() = default;
 
-        Request::Result_VT<T> Poll()
+        Request::Result<T> Poll()
         {
-            std::lock_guard<std::mutex> lock(mutex);
+            TransitionLock lock(*this);
             CheckDeadline();
             return result;
         }
 
         Diagnostics::STATUS Cancel() noexcept
         {
-            std::lock_guard<std::mutex> lock(mutex);
+            TransitionLock lock(*this);
             CheckDeadline();
             if (!Pending())
             {
@@ -66,6 +104,9 @@ public:
 
     protected:
         using Clock = std::chrono::steady_clock;
+
+        explicit Operation(ResponseCallback<T> callback = {}, TimeoutCallback callbackOnTimeout = {})
+        : callback(std::move(callback)), callbackOnTimeout(std::move(callbackOnTimeout)) {}
 
         // Called once by the adapter, after the operation has shared ownership.
         // send and schedule register asynchronous callbacks; neither may invoke
@@ -81,7 +122,7 @@ public:
                     self->Cancel();
                 }
             });
-            std::lock_guard<std::mutex> lock(mutex);
+            TransitionLock lock(*this);
             if (!Pending())
             {
                 return;
@@ -124,7 +165,7 @@ public:
         template<typename ReadResponse>
         void Respond(ReadResponse readResponse)
         {
-            std::lock_guard<std::mutex> lock(mutex);
+            TransitionLock lock(*this);
             CheckDeadline();
             if (!Pending())
             {
@@ -144,11 +185,51 @@ public:
         virtual void OnFinish(std::optional<std::int64_t> requestId) noexcept = 0;
 
     private:
-        bool Pending() const {return std::holds_alternative<Request::Pending>(result);}
+        // Notify on the thread that commits the result, after releasing the lock.
+        class TransitionLock
+        {
+        public:
+            explicit TransitionLock(Operation & operation)
+            : operation(operation), lock(operation.mutex), wasPending(operation.Pending()) {}
+
+            ~TransitionLock() noexcept
+            {
+                if (!wasPending || operation.Pending())
+                {
+                    return;
+                }
+                auto callback = std::move(operation.callback);
+                auto callbackOnTimeout = std::move(operation.callbackOnTimeout);
+                lock.unlock();
+                try
+                {
+                    const Request::Result<T> & result = operation.result;
+                    if (callback && result.IsCompleted())
+                    {
+                        callback(*result.GetResponse());
+                    }
+                    if (callbackOnTimeout && result.IsTimedOut())
+                    {
+                        callbackOnTimeout();
+                    }
+                }
+                catch (...)
+                {
+                    // Callback exceptions cannot change the result or escape the executor.
+                }
+            }
+
+        private:
+            Operation & operation;
+            std::unique_lock<std::mutex> lock;
+            bool wasPending;
+        };
+
+        bool Pending() const {return result.IsPending();}
 
         void Expire()
         {
-            std::lock_guard<std::mutex> lock(mutex);
+            TransitionLock lock(*this);
             CheckDeadline();
         }
 
@@ -162,13 +243,15 @@ public:
 
         void Finish(Request::Result_VT<T> terminal)
         {
-            result = std::move(terminal);
+            result = Request::Result<T>(std::move(terminal));
             timer.reset();
             OnFinish(id);
         }
 
         std::mutex mutex;
-        Request::Result_VT<T> result;
+        Request::Result<T> result;
+        ResponseCallback<T> callback;
+        TimeoutCallback callbackOnTimeout;
         Clock::time_point deadline = Clock::time_point::max();
         std::optional<std::int64_t> id;
         // Keeps the adapter's scheduled timer alive until the terminal transition.
@@ -192,63 +275,30 @@ public:
 
     ~RequestHandle() {Cancel();}
 
-    Request::Result_VT<T> Poll() const
+    Request::Result<T> Poll() const
     {
-        if (!operation)
+        const auto self = operation;
+        if (!self)
         {
-            return Request::Cancelled{};
+            return Request::Result<T>(Request::Cancelled{});
         }
-        return operation->Poll();
+        return self->Poll();
     }
 
-    bool IsPending() const
-    {
-        if (!operation)
-        {
-            return false;
-        }
-        return std::holds_alternative<Request::Pending>(operation->Poll());
-    }
+    bool IsPending() const {return Poll().IsPending();}
 
-    bool IsCompleted() const
-    {
-        if (!operation)
-        {
-            return false;
-        }
-        return std::holds_alternative<Request::Completed<T>>(operation->Poll());
-    }
+    bool IsCompleted() const {return Poll().IsCompleted();}
 
-    bool IsTimedOut() const
-    {
-        if (!operation)
-        {
-            return false;
-        }
-        return std::holds_alternative<Request::TimedOut>(operation->Poll());
-    }
+    bool IsTimedOut() const {return Poll().IsTimedOut();}
 
-    bool IsFailed() const
-    {
-        if (!operation)
-        {
-            return false;
-        }
-        return std::holds_alternative<Request::Failed>(operation->Poll());
-    }
+    bool IsFailed() const {return Poll().IsFailed();}
 
-    bool IsCancelled() const
-    {
-        if (!operation)
-        {
-            return true;
-        }
-        return std::holds_alternative<Request::Cancelled>(operation->Poll());
-    }
+    bool IsCancelled() const {return Poll().IsCancelled();}
 
     Diagnostics::STATUS Cancel() noexcept
     {
-        return operation ? operation->Cancel() : Diagnostics::ERROR;
+        const auto self = operation;
+        return self ? self->Cancel() : Diagnostics::ERROR;
     }
 
 private:

@@ -65,13 +65,17 @@ concept Service = requires(T service, const typename T::ServiceType::Request & r
 template<typename T>
 concept Client = requires(T client,
         const typename T::ServiceType::Request & req,
-        std::chrono::nanoseconds timeout)
+        std::chrono::nanoseconds timeout,
+        ResponseCallback<typename T::ServiceType::Response> callback,
+        TimeoutCallback callbackOnTimeout)
 {
     typename T::ServiceType;
     requires ServiceInterface<typename T::ServiceType>;
     {client.WaitForService(timeout)}->std::same_as<bool>;
     {client.Request(req, timeout)}->std::same_as<std::optional<typename T::ServiceType::Response>>;
     {client.AsyncRequest(req, timeout)}->std::same_as<RequestHandle<typename T::ServiceType::Response>>;
+    {client.AsyncRequest(req, timeout, callback, callbackOnTimeout)}
+        ->std::same_as<RequestHandle<typename T::ServiceType::Response>>;
 };
 
 template<typename T, typename StreamT>
@@ -163,6 +167,9 @@ struct ProxyClient
     {return std::nullopt;}
     RequestHandle<ServiceType::Response> AsyncRequest(
         const ServiceType::Request &, std::chrono::nanoseconds);
+    RequestHandle<ServiceType::Response> AsyncRequest(
+        const ServiceType::Request &, std::chrono::nanoseconds,
+        ResponseCallback<ServiceType::Response>, TimeoutCallback);
 };
 
 static_assert(Client<ProxyClient>);

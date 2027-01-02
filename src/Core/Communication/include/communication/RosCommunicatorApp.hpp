@@ -82,7 +82,15 @@ public:
     [[nodiscard]] RequestHandle<Response> AsyncRequest(
         const typename SRV::Request & req, std::chrono::nanoseconds timeout)
     {
-        std::shared_ptr<Operation> operation = std::make_shared<Operation>(pClient);
+        return AsyncRequest(req, timeout, {}, {});
+    }
+
+    [[nodiscard]] RequestHandle<Response> AsyncRequest(
+        const typename SRV::Request & req, std::chrono::nanoseconds timeout,
+        ResponseCallback<Response> callback, TimeoutCallback callbackOnTimeout)
+    {
+        std::shared_ptr<Operation> operation = std::make_shared<Operation>(
+            pClient, std::move(callback), std::move(callbackOnTimeout));
         operation->Start(operation, node.lock(), stop, req, timeout);
         return RequestHandle<Response>(std::move(operation));
     }
@@ -92,8 +100,10 @@ private:
     class Operation final : public RequestHandle<Response>::Operation
     {
     public:
-        explicit Operation(typename ClientType::SharedPtr sender)
-        : client(std::move(sender)) {}
+        Operation(typename ClientType::SharedPtr sender,
+            ResponseCallback<Response> callback, TimeoutCallback callbackOnTimeout)
+        : RequestHandle<Response>::Operation(std::move(callback), std::move(callbackOnTimeout)),
+            client(std::move(sender)) {}
 
         void Start(std::weak_ptr<Operation> weak, const rclcpp::Node::SharedPtr & owner,
             std::stop_token stop, const typename SRV::Request & req,

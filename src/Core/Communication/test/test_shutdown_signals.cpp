@@ -34,7 +34,7 @@ TEST(ShutdownSignals, ShareShutdownAcrossCommunicatorsAndRestorePreviousHandlers
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 }
                 EXPECT_FALSE(request.IsPending());
-                EXPECT_TRUE(std::holds_alternative<HitchHike::Communication::Request::Cancelled>(request.Poll()));
+                EXPECT_TRUE(request.Poll().IsCancelled());
                 EXPECT_TRUE(client->AsyncRequest(Trigger::Request{}, std::chrono::seconds(30)).IsCancelled());
                 EXPECT_TRUE(peer.GetStopToken().stop_requested());
                 EXPECT_TRUE(rclcpp::ok());
