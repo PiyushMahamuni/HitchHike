@@ -367,3 +367,10 @@ Both signals request a cooperative stop: example loops check
 releasing ROS. Signals do not interrupt an in-flight synchronous request or
 service handler. Live communicators share one stop flag; the last one restores
 the previous signal handlers. The ROS adapter does not install its own handlers.
+
+The signal handler wakes a dispatcher using a nonblocking eventfd. The
+dispatcher requests stop on the shared process stop source outside signal
+context. Installed ROS apps use that token to cancel their executor and forward
+shutdown to each client's local stop source. Pending async handles therefore
+report Cancelled without requiring callers to poll the communicator. Already
+terminal results are preserved; deleting one client still stops only that client.

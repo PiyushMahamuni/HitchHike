@@ -91,6 +91,7 @@ namespace HitchHike::Communication
             pNode = std::move(node);
             pExecutor = std::move(executor);
             spinWorker = std::move(worker);
+            executorStop.emplace(shutdown, StopExecutor{pExecutor.get()});
         }
         catch (const std::exception &)
         {
@@ -118,6 +119,7 @@ namespace HitchHike::Communication
             entry.stop.request_stop();
         }
 
+        executorStop.reset();
         pExecutor->cancel();
         spinWorker.wait();
         spinWorker = {};

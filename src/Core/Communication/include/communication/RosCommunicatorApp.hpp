@@ -139,7 +139,7 @@ private:
 class RosCommunicatorApp
 {
 public:
-    RosCommunicatorApp() = default;
+    explicit RosCommunicatorApp(std::stop_token shutdown = {}) : shutdown(shutdown) {}
     ~RosCommunicatorApp();
 
     STATUS Setup(int argc, char ** argv);
@@ -195,6 +195,8 @@ public:
         ClientEntry entry;
         entry.handle = std::make_shared<RosClient<SRV>>(
             pNode->create_client<SRV>(name), pNode, entry.stop.get_token());
+        entry.onShutdown = std::make_unique<ClientEntry::Callback>(shutdown,
+            [source = entry.stop]() mutable {source.request_stop();});
         clients.emplace(name, std::move(entry));
         return OK;
     }
@@ -246,6 +248,13 @@ public:
 
     void StopSession();
     const std::thread::id ownerThread{std::this_thread::get_id()};
+    std::stop_token shutdown;
+    struct StopExecutor
+    {
+        rclcpp::Executor * executor;
+        void operator()() const {executor->cancel();}
+    };
+    std::optional<std::stop_callback<StopExecutor>> executorStop;
     bool setupCalled{false};
 
     std::future<void> spinWorker;
@@ -262,6 +271,8 @@ public:
     {
         std::any handle;
         std::stop_source stop;
+        using Callback = std::stop_callback<std::function<void()>>;
+        std::unique_ptr<Callback> onShutdown;
     };
     std::unordered_map<std::string, ClientEntry> clients;
     std::unordered_map<std::string, rclcpp::ServiceBase::SharedPtr> services;

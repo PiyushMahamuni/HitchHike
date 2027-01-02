@@ -201,6 +201,51 @@ public:
         return operation->Poll();
     }
 
+    bool IsPending() const
+    {
+        if (!operation)
+        {
+            return false;
+        }
+        return std::holds_alternative<Request::Pending>(operation->Poll());
+    }
+
+    bool IsCompleted() const
+    {
+        if (!operation)
+        {
+            return false;
+        }
+        return std::holds_alternative<Request::Completed<T>>(operation->Poll());
+    }
+
+    bool IsTimedOut() const
+    {
+        if (!operation)
+        {
+            return false;
+        }
+        return std::holds_alternative<Request::TimedOut>(operation->Poll());
+    }
+
+    bool IsFailed() const
+    {
+        if (!operation)
+        {
+            return false;
+        }
+        return std::holds_alternative<Request::Failed>(operation->Poll());
+    }
+
+    bool IsCancelled() const
+    {
+        if (!operation)
+        {
+            return true;
+        }
+        return std::holds_alternative<Request::Cancelled>(operation->Poll());
+    }
+
     Diagnostics::STATUS Cancel() noexcept
     {
         return operation ? operation->Cancel() : Diagnostics::ERROR;

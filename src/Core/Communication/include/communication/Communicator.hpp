@@ -38,13 +38,14 @@ using StreamerApp_VT = std::variant<
 class Communicator
 {
 public:
+    std::stop_token GetStopToken() const noexcept {return signals.source.get_token();}
     bool IsRunning() const noexcept;
 
     template<typename M>
     requires MessengerApp<M>
     STATUS InstallMessengerApp(const std::string & name)
     {
-        messengers[name] = std::make_unique<M>();
+        messengers[name] = std::make_unique<M>(GetStopToken());
         return OK;
     }
 
@@ -52,7 +53,7 @@ public:
     requires CommunicatorApp<C>
     STATUS InstallCommunicatorApp(const std::string & name)
     {
-        communicators[name] = std::make_unique<C>();
+        communicators[name] = std::make_unique<C>(GetStopToken());
         return OK;
     }
 
@@ -104,6 +105,7 @@ private:
     class SignalRegistration
     {
     public:
+        std::stop_source source{std::nostopstate};
         SignalRegistration();
         SignalRegistration(const SignalRegistration &) : SignalRegistration() {}
         SignalRegistration & operator=(const SignalRegistration &) = default;
